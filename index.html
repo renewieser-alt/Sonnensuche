@@ -161,7 +161,7 @@ form.row input{flex:1 1 160px}
     <div>
       <p class="note">Wetter: Modell MeteoSwiss ICON-CH via Open-Meteo, ausserhalb der Schweiz globale Modelle. 5 Tage, weil das Schweizer Modell nicht weiter rechnet. Rund um Dich werden ca. 100–280 Punkte abgefragt (innen alle 4–5 km, aussen alle ~12 km); die gelbe Fläche dazwischen ist interpoliert.</p>
       <p class="note">Verlässlichkeit (Faustregel, keine Messung): heute und morgen gut, übermorgen mittel, danach nur Tendenz. Bei Hochnebel liegt die Nebelgrenze lokal oft 100–200 m anders als im Modell.</p>
-      <p class="note">Orte und Bike-Spots: OpenStreetMap. Nicht jeder Pumptrack ist erfasst. Kartenart (Karte/Topo) über das Symbol oben rechts auf der Karte.</p>
+      <p class="note">Orte und Bike-Spots: OpenStreetMap, Bike-Spots für die Schweiz und Umgebung wöchentlich aktualisiert. Nicht jeder Pumptrack ist erfasst. Kartenart (Karte/Topo) über das Symbol oben rechts auf der Karte.</p>
     </div>
   </details>
 </section>
@@ -491,7 +491,6 @@ function render(){
 }
 
 // ---------- Bike-Spots aus OpenStreetMap (Overpass) ----------
-const EPS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
 function spotKind(t){
   const n = (t.name || '').toLowerCase(), sp = (t.sport || '').toLowerCase(), c = t.cycling || '';
   if (c === 'pump_track' || /pump/.test(sp) || /pump ?track/.test(n)) return 'pump';
@@ -499,37 +498,67 @@ function spotKind(t){
   if (c === 'dirtjump' || c === 'bmx' || /(^|;)bmx(;|$)/.test(sp) || /dirt/.test(n)) return 'bmx';
   return null;
 }
-async function loadSpots(){
-  if (!S.loc) return;
-  const my = ++S.spotReq; S.spotState = 'loading';
-  const key = `sp1_${S.loc[0].toFixed(2)}_${S.loc[1].toFixed(2)}_${S.radius}`;
-  const c = LS.get('ss_spotcache');
-  if (c && c.key === key && Date.now() - c.ts < 7 * 864e5){ S.spots = c.spots; S.spotState = 'ok'; if (S.sel != null) render(); return; }
-  const a = `(around:${S.radius * 1000},${S.loc[0].toFixed(4)},${S.loc[1].toFixed(4)})`;
-  const q = `[out:json][timeout:40];(nwr["cycling"~"^(pump_track|dirtjump|bmx)$"]${a};nwr["leisure"]["sport"~"(^|;)(bmx|mtb|pumptrack|pump_track)(;|$)"]${a};nwr["leisure"="bike_park"]${a};nwr["leisure"]["name"~"[Bb]ike ?[Pp]ark|[Pp]ump ?[Tt]rack|Pumptrack"]${a};);out center tags;`;
-  let j = null;
-  for (const ep of EPS){
-    try {
-      const r = await fetch(ep, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'data=' + encodeURIComponent(q) });
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      j = await r.json(); break;
-    } catch(e){ /* nächsten Server versuchen */ }
-  }
-  if (my !== S.spotReq) return;
-  if (!j){ S.spotState = 'fail'; if (S.sel != null) renderSpots(S.sel); return; }
+// Primär: spots.json im Repository (wöchentlich per GitHub Action aktualisiert, Schweiz + Umgebung).
+// Fallback ausserhalb dieses Gebiets: Live-Abfrage bei öffentlichen Overpass-Servern.
+const SPOT_BBOX = [45.0, 5.0, 48.8, 11.5];
+const EPS = ['https://overpass.private.coffee/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass-api.de/api/interpreter'];
+let staticSpots = null;
+async function fetchJson(url, opt, ms){
+  const ac = new AbortController(), to = setTimeout(() => ac.abort(), ms);
+  try {
+    const r = await fetch(url, Object.assign({ signal: ac.signal }, opt));
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return await r.json();
+  } finally { clearTimeout(to); }
+}
+function buildSpots(els){
   const out = [];
-  for (const el of j.elements || []){
-    const t = el.tags || {}, k = spotKind(t), lat = el.lat ?? el.center?.lat, lon = el.lon ?? el.center?.lon;
+  for (const el of els){
+    const t = el.t || el.tags || {}, k = spotKind(t);
+    const lat = el.lat ?? el.center?.lat, lon = el.lon ?? el.center?.lon;
     if (!k || lat == null) continue;
+    const km = dist(S.loc[0], S.loc[1], lat, lon);
+    if (km > S.radius) continue;
     // Duplikate (z.B. einzelne Linien eines Parks) zusammenfassen: gleicher Typ innerhalb 400 m
     const dup = out.find(o => o.k === k && dist(o.lat, o.lon, lat, lon) < 0.4);
     if (dup){ if (!dup.name && t.name) dup.name = t.name; continue; }
     const bb = bearing(S.loc[0], S.loc[1], lat, lon);
-    out.push({ k, lat, lon, name: t.name || '', web: t.website || t['contact:website'] || '', km: dist(S.loc[0], S.loc[1], lat, lon), di: dirIdx(bb), dir: DIRS[dirIdx(bb)] });
+    out.push({ k, lat, lon, name: t.name || '', web: t.website || t.cw || t['contact:website'] || '', km, di: dirIdx(bb), dir: DIRS[dirIdx(bb)] });
   }
-  S.spots = out; S.spotState = 'ok';
-  LS.set('ss_spotcache', { key, ts: Date.now(), spots: out });
-  if (S.sel != null) render();
+  return out;
+}
+async function loadSpots(){
+  if (!S.loc) return;
+  const my = ++S.spotReq; S.spotState = 'loading'; S.spotErr = '';
+  const [s0, w0, n0, e0] = SPOT_BBOX, inBox = S.loc[0] > s0 + 0.5 && S.loc[0] < n0 - 0.5 && S.loc[1] > w0 + 0.7 && S.loc[1] < e0 - 0.7;
+  let els = null;
+  if (inBox){
+    try {
+      if (!staticSpots) staticSpots = await fetchJson('spots.json', { cache: 'no-cache' }, 20000);
+      els = staticSpots.spots;
+    } catch(e){ S.spotErr = 'spots.json: ' + e.message; }
+  }
+  if (!els){
+    const key = `sp2_${S.loc[0].toFixed(2)}_${S.loc[1].toFixed(2)}_${S.radius}`;
+    const c = LS.get('ss_spotcache');
+    if (c && c.key === key && Date.now() - c.ts < 7 * 864e5) els = c.els;
+    else {
+      const b = L.latLng(S.loc).toBounds(S.radius * 2000);
+      const bb = [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()].map(v => v.toFixed(3)).join(',');
+      const q = `[out:json][timeout:60][bbox:${bb}];(nwr["cycling"~"^(pump_track|dirtjump|bmx)$"];nwr["leisure"="bike_park"];nwr["leisure"]["sport"~"(^|;)(bmx|mtb|pumptrack|pump_track)(;|$)"];nwr["leisure"]["name"~"bike ?park|pump ?track",i];);out center tags;`;
+      for (const ep of EPS){
+        try {
+          const j = await fetchJson(ep, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'data=' + encodeURIComponent(q) }, 45000);
+          if (j.remark && /timed out|runtime error/i.test(j.remark)) throw new Error(j.remark);
+          els = j.elements || []; LS.set('ss_spotcache', { key, ts: Date.now(), els }); break;
+        } catch(e){ S.spotErr = `${new URL(ep).host}: ${e.name === 'AbortError' ? 'Zeitüberschreitung' : e.message}`; }
+      }
+    }
+  }
+  if (my !== S.spotReq) return;
+  if (!els){ S.spotState = 'fail'; if (S.sel != null) renderSpots(S.sel); else renderChips(); return; }
+  S.spots = buildSpots(els); S.spotState = 'ok';
+  if (S.sel != null) render(); else renderChips();
 }
 function spotPopup(sp, i){
   const m = sunAt(sp.lat, sp.lon, i), ok = m != null && m >= S.thr;
@@ -557,7 +586,7 @@ function renderSpots(i){
     `<li data-lat="${sp.lat}" data-lon="${sp.lon}"><span class="spot" style="--c:${SPOT[sp.k].col}">${SPOT[sp.k].ch}</span>` +
     `<span><span class="nm">${esc(sp.name || SPOT[sp.k].label)}</span><small>${esc(SPOT[sp.k].label)} · ${esc(sp.dir)} · ca. ${Math.round(m)} min Sonne</small></span>` +
     `<span class="km">${Math.round(sp.km)} km</span></li>`).join('')
-    : `<li class="empty">${S.spotState === 'loading' ? 'Bike-Spots werden geladen …' : S.spotState === 'fail' ? 'Bike-Spots konnten nicht geladen werden (OpenStreetMap-Server ausgelastet). Unter Einstellungen «Daten neu laden».' : 'In dieser Stunde hat kein Bike-Spot im Umkreis Sonne.'}</li>`;
+    : `<li class="empty">${S.spotState === 'loading' ? 'Bike-Spots werden geladen …' : S.spotState === 'fail' ? `Bike-Spots konnten nicht geladen werden (${esc(S.spotErr || 'unbekannter Fehler')}). Unter Einstellungen «Daten neu laden».` : 'In dieser Stunde hat kein Bike-Spot im Umkreis Sonne.'}</li>`;
 }
 
 // ---------- Ortsnamen (Nominatim, gedrosselt auf 1 Anfrage/s) ----------
