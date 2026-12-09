@@ -78,6 +78,12 @@ h1{margin:0;font-size:26px;line-height:1.05;font-weight:800}
 .leaflet-tooltip.mt{font:700 12px Outfit,system-ui,sans-serif;background:var(--me);color:#fff;border:0}
 .leaflet-tooltip.mt::before{border-left-color:var(--me)}
 .leaflet-popup-content{font:14px/1.4 Outfit,system-ui,sans-serif}
+.leaflet-popup-content .nav a{min-height:36px;font-size:13px;padding:0 10px;color:#fff;background:#1d1a15}
+.spot{display:grid;place-items:center;width:24px;height:24px;border-radius:7px;background:var(--c);color:#fff;font:800 13px/1 Outfit,system-ui,sans-serif;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.spot.sunny{box-shadow:0 0 0 3px #ffb000,0 1px 6px rgba(0,0,0,.4)}
+.keys{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px;color:var(--mut)}
+.keys .spot{display:inline-grid;width:18px;height:18px;font-size:11px;border-radius:5px;vertical-align:-4px;margin-right:4px;border-width:1px}
+h2{font-size:17px;margin:6px 0 -4px}
 </style>
 </head>
 <body>
@@ -89,12 +95,15 @@ h1{margin:0;font-size:26px;line-height:1.05;font-weight:800}
     <span>bewölkt</span><span class="bar"></span><span>sonnig</span>
     <p>Gelbe Fläche: in der gewählten Stunde Sonne erwartet. <span class="me"></span> = Du. Auf die Karte tippen zeigt die Werte an dieser Stelle.</p>
   </div>
+  <div class="keys"><span><span class="spot" style="--c:#7c3aed">P</span>Pumptrack</span><span><span class="spot" style="--c:#15803d">B</span>Bikepark / MTB</span><span><span class="spot" style="--c:#0e7490">D</span>BMX / Dirtjump</span><span><span class="spot sunny" style="--c:#888"></span>gelber Rand = dort Sonne</span></div>
   <p class="lbl">Tag</p>
   <div id="days" class="days" aria-label="Tag wählen"></div>
   <p class="lbl">Stunde</p>
   <div id="hours" class="hours" aria-label="Stunde wählen"></div>
   <div id="best" class="best"><div class="where">Noch keine Daten.</div><div class="meta">Erlaube den Standortzugriff oder suche einen Ort.</div></div>
   <ol id="list" class="list"></ol>
+  <h2>Bike-Spots mit Sonne</h2>
+  <ol id="spots" class="list"></ol>
   <div class="ctrl">
     <button id="gps" type="button">Mein Standort</button>
     <button id="pick" type="button">Auf Karte wählen</button>
@@ -103,7 +112,7 @@ h1{margin:0;font-size:26px;line-height:1.05;font-weight:800}
     <label>Sonnig ab <select id="thr"><option value="20">20 min/h</option><option value="30">30 min/h</option><option value="45">45 min/h</option></select></label>
     <button id="refresh" type="button">Aktualisieren</button>
   </div>
-  <p class="note">Prognose aus dem Wettermodell MeteoSwiss ICON-CH (via Open-Meteo), ausserhalb der Schweiz globale Modelle. 5 Tage, weil das Schweizer Modell nicht weiter rechnet. Verlässlichkeit (Faustregel, keine Messung): heute und morgen gut, übermorgen mittel, danach nur Tendenz. Bei Hochnebel liegt die Grenze lokal oft anders als im Modell. Ortsnamen: OpenStreetMap/Nominatim.</p>
+  <p class="note">Prognose aus dem Wettermodell MeteoSwiss ICON-CH (via Open-Meteo), ausserhalb der Schweiz globale Modelle. 5 Tage, weil das Schweizer Modell nicht weiter rechnet. Verlässlichkeit (Faustregel, keine Messung): heute und morgen gut, übermorgen mittel, danach nur Tendenz. Bei Hochnebel liegt die Grenze lokal oft anders als im Modell. Ortsnamen und Bike-Spots: OpenStreetMap (unvollständig, nicht jeder Pumptrack ist erfasst). Ebenen ein-/ausblenden über das Symbol oben rechts auf der Karte.</p>
 </section>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -117,7 +126,7 @@ const LS = {
   set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){ try { localStorage.removeItem(k); } catch(_){} } }
 };
 const pref = LS.get('ss_pref') || {};
-const S = { loc: pref.loc || null, radius: pref.radius || 100, thr: pref.thr || 30, times: [], pts: [], near: [], day: null, sel: null, pick: false, loadedAt: 0, req: 0 };
+const S = { loc: pref.loc || null, radius: pref.radius || 100, thr: pref.thr || 30, times: [], pts: [], near: [], day: null, sel: null, pick: false, loadedAt: 0, req: 0, spots: [], spotReq: 0 };
 $('rad').value = S.radius; $('thr').value = S.thr;
 const savePref = () => LS.set('ss_pref', { loc: S.loc, radius: S.radius, thr: S.thr });
 const status = t => { $('status').textContent = t; };
@@ -132,8 +141,18 @@ const base = {
 };
 let baseName = LS.get('ss_base'); if (!base[baseName]) baseName = 'Karte';
 base[baseName].addTo(map);
-L.control.layers(base, null, { position: 'topright' }).addTo(map);
+const SPOT = {
+  pump: { name: 'Pumptracks', label: 'Pumptrack', col: '#7c3aed', ch: 'P' },
+  park: { name: 'Bikeparks / MTB', label: 'Bikepark / MTB', col: '#15803d', ch: 'B' },
+  bmx:  { name: 'BMX / Dirtjump', label: 'BMX / Dirtjump', col: '#0e7490', ch: 'D' }
+};
+const spotLayers = {}, overlays = {};
+const spotOn = Object.assign({ pump: true, park: true, bmx: true }, LS.get('ss_spoton') || {});
+for (const k in SPOT){ spotLayers[k] = L.layerGroup(); overlays[SPOT[k].name] = spotLayers[k]; if (spotOn[k]) spotLayers[k].addTo(map); }
+L.control.layers(base, overlays, { position: 'topright' }).addTo(map);
 map.on('baselayerchange', e => LS.set('ss_base', e.name));
+const onOverlay = on => e => { for (const k in SPOT) if (SPOT[k].name === e.name) spotOn[k] = on; LS.set('ss_spoton', spotOn); if (S.sel != null) renderSpotList(S.sel); };
+map.on('overlayadd', onOverlay(true)); map.on('overlayremove', onOverlay(false));
 const layer = L.layerGroup().addTo(map);
 const Title = L.Control.extend({ onAdd(){ const d = L.DomUtil.create('div', 'maptitle'); d.hidden = true; return d; } });
 const title = new Title({ position: 'topleft' }).addTo(map);
@@ -327,6 +346,83 @@ function sunImage(i){
   return { url: cv.toDataURL(), bounds: b };
 }
 
+// Sonnenminuten an beliebiger Stelle (gleiche Interpolation wie die Fläche)
+function sunAt(lat, lon, i){
+  const kx = Math.cos(rad(S.loc[0])) * 111.32, ky = 110.57;
+  let sw = 0, sv = 0;
+  for (const p of S.pts){
+    if (p.sun[i] == null) continue;
+    const d2 = ((lon - p.lon) * kx) ** 2 + ((lat - p.lat) * ky) ** 2 + 0.5, wt = 1 / (d2 * Math.sqrt(d2));
+    sw += wt; sv += wt * p.sun[i];
+  }
+  return sw ? Math.round(sv / sw) : null;
+}
+
+// ---------- Bike-Spots aus OpenStreetMap (Overpass) ----------
+const EPS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
+function spotKind(t){
+  const n = (t.name || '').toLowerCase(), sp = (t.sport || '').toLowerCase(), c = t.cycling || '';
+  if (c === 'pump_track' || /pump/.test(sp) || /pump ?track/.test(n)) return 'pump';
+  if (t.leisure === 'bike_park' || /bike ?park/.test(n) || /(^|;)mtb(;|$)/.test(sp)) return 'park';
+  if (c === 'dirtjump' || c === 'bmx' || /(^|;)bmx(;|$)/.test(sp) || /dirt/.test(n)) return 'bmx';
+  return null;
+}
+async function loadSpots(){
+  if (!S.loc) return;
+  const my = ++S.spotReq; S.spotState = 'loading';
+  const key = `sp1_${S.loc[0].toFixed(2)}_${S.loc[1].toFixed(2)}_${S.radius}`;
+  const c = LS.get('ss_spotcache');
+  if (c && c.key === key && Date.now() - c.ts < 7 * 864e5){ S.spots = c.spots; S.spotState = 'ok'; if (S.sel != null) render(); return; }
+  const a = `(around:${S.radius * 1000},${S.loc[0].toFixed(4)},${S.loc[1].toFixed(4)})`;
+  const q = `[out:json][timeout:40];(nwr["cycling"~"^(pump_track|dirtjump|bmx)$"]${a};nwr["leisure"]["sport"~"(^|;)(bmx|mtb|pumptrack|pump_track)(;|$)"]${a};nwr["leisure"="bike_park"]${a};nwr["leisure"]["name"~"[Bb]ike ?[Pp]ark|[Pp]ump ?[Tt]rack|Pumptrack"]${a};);out center tags;`;
+  let j = null;
+  for (const ep of EPS){
+    try {
+      const r = await fetch(ep, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'data=' + encodeURIComponent(q) });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      j = await r.json(); break;
+    } catch(e){ /* nächsten Server versuchen */ }
+  }
+  if (my !== S.spotReq) return;
+  if (!j){ S.spotState = 'fail'; if (S.sel != null) renderSpotList(S.sel); return; }
+  const out = [];
+  for (const el of j.elements || []){
+    const t = el.tags || {}, k = spotKind(t), lat = el.lat ?? el.center?.lat, lon = el.lon ?? el.center?.lon;
+    if (!k || lat == null) continue;
+    // Duplikate (z.B. einzelne Linien eines Parks) zusammenfassen: gleicher Typ innerhalb 400 m
+    const dup = out.find(o => o.k === k && dist(o.lat, o.lon, lat, lon) < 0.4);
+    if (dup){ if (!dup.name && t.name) dup.name = t.name; continue; }
+    out.push({ k, lat, lon, name: t.name || '', web: t.website || t['contact:website'] || '', km: dist(S.loc[0], S.loc[1], lat, lon), dir: dirOf(bearing(S.loc[0], S.loc[1], lat, lon)) });
+  }
+  S.spots = out; S.spotState = 'ok';
+  LS.set('ss_spotcache', { key, ts: Date.now(), spots: out });
+  if (S.sel != null) render();
+}
+function spotPopup(sp, i){
+  const m = sunAt(sp.lat, sp.lon, i), ok = m != null && m >= S.thr;
+  const web = /^https?:\/\//.test(sp.web) ? `<br><a href="${esc(sp.web)}" target="_blank" rel="noopener">Website</a>` : '';
+  return `<b>${esc(sp.name || SPOT[sp.k].label)}</b><br>${esc(SPOT[sp.k].label)} · ${Math.round(sp.km)} km Richtung ${esc(sp.dir)}<br>` +
+    `${esc(slotTxt(i))}: ${m == null ? 'keine Daten' : `ca. ${m} min Sonne${ok ? '' : ' (eher bewölkt)'}`}${web}` + navLinks(sp);
+}
+function renderSpots(i){
+  for (const k in SPOT) spotLayers[k].clearLayers();
+  for (const sp of S.spots){
+    const m = sunAt(sp.lat, sp.lon, i), ok = m != null && m >= S.thr;
+    L.marker([sp.lat, sp.lon], { zIndexOffset: 500, icon: L.divIcon({ className: '', html: `<span class="spot${ok ? ' sunny' : ''}" style="--c:${SPOT[sp.k].col}">${SPOT[sp.k].ch}</span>`, iconSize: [24, 24] }) })
+      .bindPopup(() => spotPopup(sp, S.sel)).addTo(spotLayers[sp.k]);
+  }
+  renderSpotList(i);
+}
+function renderSpotList(i){
+  const top = S.spots.filter(sp => spotOn[sp.k]).map(sp => ({ sp, m: sunAt(sp.lat, sp.lon, i) }))
+    .filter(x => x.m != null && x.m >= S.thr).sort((a, b) => a.sp.km - b.sp.km).slice(0, 8);
+  $('spots').innerHTML = top.length ? top.map(({ sp, m }) =>
+    `<li data-lat="${sp.lat}" data-lon="${sp.lon}"><span class="spot" style="--c:${SPOT[sp.k].col}">${SPOT[sp.k].ch}</span>` +
+    `<span><span class="nm">${esc(sp.name || SPOT[sp.k].label)}</span><small>${esc(SPOT[sp.k].label)} · ca. ${m} min Sonne · Richtung ${esc(sp.dir)}</small></span>` +
+    `<span class="km">${Math.round(sp.km)} km</span></li>`).join('')
+    : `<li style="cursor:default;grid-template-columns:1fr"><small>${S.spotState === 'loading' ? 'Bike-Spots werden geladen …' : S.spotState === 'fail' ? 'Bike-Spots konnten nicht geladen werden (OpenStreetMap-Server ausgelastet). Später «Aktualisieren».' : 'In dieser Stunde hat kein Bike-Spot im Umkreis Sonne.'}</small></li>`;
+}
+
 const pinfo = (p, i) => `${p.sun[i] ?? '?'} min Sonne · Wolken ${p.cc[i] ?? '?'} % (tief ${p.low[i] ?? '?'} %) · ${p.t[i] != null ? Math.round(p.t[i]) + ' °C' : ''}${p.elev != null ? ' · ' + fmt(p.elev) + ' m ü. M.' : ''}`;
 const navLinks = p => `<div class="nav"><a href="https://www.google.com/maps/dir/?api=1&destination=${p.lat.toFixed(5)},${p.lon.toFixed(5)}" target="_blank" rel="noopener">Google Maps</a><a href="https://maps.apple.com/?daddr=${p.lat.toFixed(5)},${p.lon.toFixed(5)}" target="_blank" rel="noopener">Apple Karten</a></div>`;
 const slotTxt = i => `${dayName(S.times[i] - 3600)}, ${hh(S.times[i] - 3600)}–${hh(S.times[i])} Uhr`;
@@ -381,6 +477,7 @@ function render(){
     `<li data-lat="${p.lat}" data-lon="${p.lon}"><span class="dot"></span>` +
     `<span><span class="nm"><span data-name="${p.lat},${p.lon}">${esc(p.dir)}</span>${p.elev != null ? ' · ' + fmt(p.elev) + ' m' : ''}</span><small>${p.sun[i]} min Sonne · Richtung ${esc(p.dir)}</small></span>` +
     `<span class="km">${Math.round(p.km)} km</span></li>`).join('') : '';
+  renderSpots(i);
   names();
 }
 
@@ -411,7 +508,7 @@ function names(){
 // ---------- Standort ----------
 function setLoc(lat, lon){
   S.loc = [lat, lon]; S.sel = null; savePref();
-  map.setView(S.loc, 9); load(false);
+  map.setView(S.loc, 9); load(false); loadSpots();
 }
 function gps(){
   if (!navigator.geolocation){ status('Kein GPS verfügbar – Ort suchen oder auf Karte wählen.'); return; }
@@ -442,6 +539,11 @@ $('list').addEventListener('click', e => {
   map.setView([+li.dataset.lat, +li.dataset.lon], 11);
   map.getContainer().scrollIntoView({ behavior: 'smooth' });
 });
+$('spots').addEventListener('click', e => {
+  const li = e.target.closest('li[data-lat]'); if (!li) return;
+  map.setView([+li.dataset.lat, +li.dataset.lon], 13);
+  map.getContainer().scrollIntoView({ behavior: 'smooth' });
+});
 $('gps').addEventListener('click', gps);
 $('pick').addEventListener('click', () => { S.pick = !S.pick; $('pick').classList.toggle('on', S.pick); status(S.pick ? 'Tippe auf die Karte, um den Standort zu setzen.' : ''); });
 map.on('click', e => {
@@ -462,13 +564,13 @@ $('sf').addEventListener('submit', async e => {
     $('q').blur(); setLoc(j.results[0].latitude, j.results[0].longitude);
   } catch(err){ status('Suche fehlgeschlagen: ' + err.message); }
 });
-$('rad').addEventListener('change', e => { S.radius = +e.target.value; savePref(); load(false); });
+$('rad').addEventListener('change', e => { S.radius = +e.target.value; savePref(); load(false); loadSpots(); });
 $('thr').addEventListener('change', e => { S.thr = +e.target.value; savePref(); if (S.pts.length) afterLoad(false); });
-$('refresh').addEventListener('click', () => load(true));
+$('refresh').addEventListener('click', () => { load(true); if (S.spotState === 'fail') loadSpots(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S.loc && Date.now() - S.loadedAt > 20*60e3) load(true); });
 
 // Start: letzten Standort sofort zeigen, dann GPS versuchen
-if (S.loc) load(false);
+if (S.loc){ load(false); loadSpots(); }
 gps();
 }
 </script>
