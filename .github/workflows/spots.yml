@@ -6,7 +6,7 @@ on:
     - cron: '17 3 * * 1'
   workflow_dispatch:
   push:
-    paths: ['.github/workflows/spots.yml']
+    paths: ['.github/workflows/spots.yml', '.github/scripts/spots.py']
 permissions:
   contents: write
 jobs:
@@ -15,21 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Overpass abfragen
-        run: |
-          Q='[out:json][timeout:300][bbox:45.0,5.0,48.8,11.5];(nwr["cycling"~"^(pump_track|dirtjump|bmx)$"];nwr["leisure"="bike_park"];nwr["leisure"]["sport"~"(^|;)(bmx|mtb|pumptrack|pump_track)(;|$)"];nwr["leisure"]["name"~"bike ?park|pump ?track",i];);out center tags;'
-          for ep in https://overpass-api.de/api/interpreter https://overpass.private.coffee/api/interpreter https://maps.mail.ru/osm/tools/overpass/api/interpreter; do
-            echo "Versuche $ep"
-            if curl -sSf -m 330 -A "Sonnensuche weekly update (github.com/renewieser-alt/Sonnensuche)" --data-urlencode "data=$Q" "$ep" -o raw.json \
-               && jq -e '(.elements | length) > 0' raw.json > /dev/null; then echo "OK: $ep"; break; fi
-            rm -f raw.json; sleep 30
-          done
-          test -f raw.json
-          jq -c '{updated: (now | todate), spots: [ .elements[]
-                 | select((.lat // .center.lat) != null)
-                 | { lat: (((.lat // .center.lat) * 100000 | round) / 100000),
-                     lon: (((.lon // .center.lon) * 100000 | round) / 100000),
-                     t: (.tags | {name, sport, leisure, cycling, website, cw: .["contact:website"]} | with_entries(select(.value != null))) } ]}' raw.json > spots.json
-          echo "Anzahl: $(jq '.spots | length' spots.json)"
+        run: python3 .github/scripts/spots.py
       - name: Commit
         run: |
           git config user.name "github-actions[bot]"
