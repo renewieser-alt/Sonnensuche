@@ -12,38 +12,52 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-/* VOICE: knapp, nützlich, sonnig. IDEA: Wetterkarte mit "Sonnenpunkten" rund um Dich.
-   PICTURE: Karte mit Rasterpunkten, eingefärbt nach Sonnenminuten. COLOUR: Sonnengelb/Orange auf Warmweiss, Nacht: Tiefblau.
-   LAYOUT: Mobile: Karte oben, Stundenleiste, Resultat. Desktop: Karte links, Panel rechts. */
+/* VOICE: knapp, nützlich, sonnig. IDEA: Wetterkarte – gelbe Flächen = Sonne, graue Flächen = bewölkt.
+   PICTURE: Karte mit eingefärbter Sonnenfläche, Distanzringen und Markierung "Nächste Sonne".
+   COLOUR: Sonnengelb/Orange auf Warmweiss, Nacht: Tiefblau. LAYOUT: Mobile: Karte oben, Tage, Stunden, Resultat. */
 :root{color-scheme:light dark;--bg:light-dark(#fbf7ee,#10141c);--card:light-dark(#fff,#1a202b);--ink:light-dark(#1d1a15,#eef1f5);--mut:light-dark(#6f685c,#9aa4b2);--line:light-dark(#e8e0cf,#2a3240);--sun:#f2a20c;--sun2:#e2611b;--me:#2563eb}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Outfit,system-ui,-apple-system,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 button,input,select{font:inherit;font-size:16px;color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-.app{display:grid;grid-template-rows:auto minmax(46vh,52vh) auto;min-height:100%}
-@media(min-width:900px){.app{grid-template-columns:minmax(0,1fr) 400px;grid-template-rows:auto 1fr;height:100%}.app header{grid-column:1/3}#map{grid-row:2}.panel{grid-row:2;overflow-y:auto}}
+.app{display:grid;grid-template-rows:auto minmax(46vh,54vh) auto;min-height:100%}
+@media(min-width:900px){.app{grid-template-columns:minmax(0,1fr) 420px;grid-template-rows:auto 1fr;height:100%}.app header{grid-column:1/3}#map{grid-row:2}.panel{grid-row:2;overflow-y:auto}}
 header{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;padding:12px 16px 10px;background:linear-gradient(90deg,var(--sun),var(--sun2));color:#2a1600}
 h1{margin:0;font-size:26px;line-height:1.05;font-weight:800}
 #status{margin:0;font-size:14px;opacity:.85}
 #map{background:var(--line)}
-.panel{padding:12px 16px 28px;display:flex;flex-direction:column;gap:14px}
-.hours{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:4px}
-.hours .day{flex:none;align-self:center;font-weight:600;font-size:13px;color:var(--mut);padding:0 4px 0 6px}
-.hours button{flex:none;scroll-snap-align:start;min-width:66px;min-height:52px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:5px 8px;cursor:pointer;line-height:1.15}
-.hours button b{display:block;font-size:14px}.hours button span{font-size:13px;color:var(--mut);white-space:nowrap}
-.hours button.has span{color:var(--sun2);font-weight:600}
-.hours button[aria-pressed=true]{background:var(--sun);border-color:var(--sun);color:#2a1600}.hours button[aria-pressed=true] span{color:#2a1600}
+.panel{padding:12px 16px 28px;display:flex;flex-direction:column;gap:12px}
+.lbl{font-size:13px;font-weight:600;color:var(--mut);margin:0 0 -4px}
+.days,.hours{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:4px}
+.days button,.hours button{flex:none;scroll-snap-align:start;border:1px solid var(--line);background:var(--card);border-radius:12px;cursor:pointer;line-height:1.2;text-align:left}
+.days button{min-width:104px;padding:7px 10px}
+.days b{display:block;font-size:15px}
+.days span{display:block;font-size:13px;white-space:nowrap}
+.days .q{color:var(--mut);font-size:12px}
+.days .s{color:var(--sun2);font-weight:600}.days .n{color:var(--mut)}
+.hours button{min-width:64px;min-height:48px;padding:5px 8px;text-align:center}
+.hours b{display:block;font-size:14px}.hours span{font-size:13px;color:var(--mut);white-space:nowrap}
+.hours .has span{color:var(--sun2);font-weight:600}
+.days [aria-pressed=true],.hours [aria-pressed=true]{background:var(--sun);border-color:var(--sun);color:#2a1600}
+.days [aria-pressed=true] span,.hours [aria-pressed=true] span{color:#2a1600}
 .best{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.best .k{font-size:14px;color:var(--mut)}
 .best .big{font-size:34px;font-weight:800;line-height:1.05;white-space:nowrap}
 .best .where{font-size:17px;font-weight:600;margin-top:2px}
 .best .meta{color:var(--mut);font-size:14px;margin-top:4px}
 .best .hint{margin-top:8px;font-size:14px;padding:8px 10px;border-radius:10px;background:light-dark(#fff3d6,#2b2415)}
+.best .warn{margin-top:8px;font-size:13px;color:var(--sun2)}
 .nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;background:var(--ink);color:var(--bg);text-decoration:none;font-weight:600;font-size:15px}
+.legend{display:grid;grid-template-columns:auto 1fr auto;gap:4px 8px;align-items:center;font-size:13px;color:var(--mut)}
+.legend .bar{height:12px;border-radius:6px;background:linear-gradient(90deg,#5a6473,#9aa1a9 40%,#ffd34d 60%,#ffb000)}
+.legend p{grid-column:1/-1;margin:0}
+.legend .me{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--me);border:2px solid #fff;vertical-align:-2px}
 .list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
 .list li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 2px;border-bottom:1px solid var(--line);cursor:pointer}
-.list .dot{width:14px;height:14px;border-radius:50%}
+.list .dot{width:14px;height:14px;border-radius:50%;background:#ffb000}
 .list .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.list small{display:block;color:var(--mut);font-size:13px}
 .list .km{font-weight:800;white-space:nowrap;text-align:right}
 .ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -52,12 +66,17 @@ h1{margin:0;font-size:26px;line-height:1.05;font-weight:800}
 .ctrl button.on{background:var(--me);color:#fff;border-color:var(--me)}
 .ctrl form{display:flex;gap:6px;flex:1 1 260px}.ctrl form input{flex:1}
 .ctrl label{font-size:14px;color:var(--mut);display:flex;align-items:center;gap:6px}
-.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:13px;color:var(--mut)}
-.legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:4px;vertical-align:-1px}
 .note{font-size:13px;color:var(--mut);margin:0}
 :focus-visible{outline:3px solid var(--me);outline-offset:2px}
-.sunpin{width:26px;height:26px;border-radius:50%;background:radial-gradient(circle,#fff6c2 0 30%,var(--sun) 31% 62%,rgba(242,162,12,.25) 63%);box-shadow:0 0 0 2px #fff;animation:pulse 2s infinite}
-@keyframes pulse{50%{transform:scale(1.18)}}
+.sunpin{width:30px;height:30px;border-radius:50%;background:radial-gradient(circle,#fff6c2 0 28%,#ffb000 29% 58%,rgba(255,176,0,.3) 59%);box-shadow:0 0 0 2px #fff,0 2px 6px rgba(0,0,0,.35);animation:pulse 2s infinite}
+@keyframes pulse{50%{transform:scale(1.15)}}
+.ring{font:600 12px Outfit,system-ui,sans-serif;color:#333;background:rgba(255,255,255,.85);border-radius:6px;padding:0 5px;white-space:nowrap;transform:translate(-50%,-50%);display:inline-block}
+.maptitle{background:rgba(255,255,255,.92);color:#1d1a15;border-radius:10px;padding:6px 10px;font:600 14px/1.25 Outfit,system-ui,sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.25);max-width:62vw}
+.maptitle small{display:block;font-weight:400;font-size:12px;color:#555}
+.leaflet-tooltip.bt{font:700 13px Outfit,system-ui,sans-serif;background:#ffb000;color:#2a1600;border:0;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.leaflet-tooltip.bt::before{border-top-color:#ffb000}
+.leaflet-tooltip.mt{font:700 12px Outfit,system-ui,sans-serif;background:var(--me);color:#fff;border:0}
+.leaflet-tooltip.mt::before{border-left-color:var(--me)}
 .leaflet-popup-content{font:14px/1.4 Outfit,system-ui,sans-serif}
 </style>
 </head>
@@ -66,11 +85,15 @@ h1{margin:0;font-size:26px;line-height:1.05;font-weight:800}
 <header><h1>Sonnensuche</h1><p id="status">Standort wird ermittelt …</p></header>
 <div id="map" role="region" aria-label="Karte"></div>
 <section class="panel">
+  <div class="legend">
+    <span>bewölkt</span><span class="bar"></span><span>sonnig</span>
+    <p>Gelbe Fläche: in der gewählten Stunde Sonne erwartet. <span class="me"></span> = Du. Auf die Karte tippen zeigt die Werte an dieser Stelle.</p>
+  </div>
+  <p class="lbl">Tag</p>
+  <div id="days" class="days" aria-label="Tag wählen"></div>
+  <p class="lbl">Stunde</p>
   <div id="hours" class="hours" aria-label="Stunde wählen"></div>
   <div id="best" class="best"><div class="where">Noch keine Daten.</div><div class="meta">Erlaube den Standortzugriff oder suche einen Ort.</div></div>
-  <div class="legend">
-    <span><i style="background:#f08c00"></i>≥ 50 min Sonne</span><span><i style="background:#fbbf24"></i>30–49</span><span><i style="background:#fde68a"></i>10–29</span><span><i style="background:#8b95a1"></i>&lt; 10</span>
-  </div>
   <ol id="list" class="list"></ol>
   <div class="ctrl">
     <button id="gps" type="button">Mein Standort</button>
@@ -80,7 +103,7 @@ h1{margin:0;font-size:26px;line-height:1.05;font-weight:800}
     <label>Sonnig ab <select id="thr"><option value="20">20 min/h</option><option value="30">30 min/h</option><option value="45">45 min/h</option></select></label>
     <button id="refresh" type="button">Aktualisieren</button>
   </div>
-  <p class="note">Prognose pro Stunde aus dem Wettermodell (MeteoSwiss ICON-CH via Open-Meteo, ausserhalb der Schweiz Fallback auf globale Modelle). Rasterpunkte alle ca. 5–12 km. Bei Hochnebel liegt die Grenze lokal oft anders als im Modell. Ortsnamen: OpenStreetMap/Nominatim.</p>
+  <p class="note">Prognose aus dem Wettermodell MeteoSwiss ICON-CH (via Open-Meteo), ausserhalb der Schweiz globale Modelle. 5 Tage, weil das Schweizer Modell nicht weiter rechnet. Verlässlichkeit (Faustregel, keine Messung): heute und morgen gut, übermorgen mittel, danach nur Tendenz. Bei Hochnebel liegt die Grenze lokal oft anders als im Modell. Ortsnamen: OpenStreetMap/Nominatim.</p>
 </section>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -91,16 +114,17 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const fmt = n => Math.round(n).toLocaleString('de-CH').replace(/[’,]/g, "'");
 const LS = {
   get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } },
-  set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+  set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){ try { localStorage.removeItem(k); } catch(_){} } }
 };
 const pref = LS.get('ss_pref') || {};
-const S = { loc: pref.loc || null, radius: pref.radius || 100, thr: pref.thr || 30, times: [], pts: [], sel: null, pick: false, loadedAt: 0, req: 0 };
+const S = { loc: pref.loc || null, radius: pref.radius || 100, thr: pref.thr || 30, times: [], pts: [], near: [], day: null, sel: null, pick: false, loadedAt: 0, req: 0 };
 $('rad').value = S.radius; $('thr').value = S.thr;
 const savePref = () => LS.set('ss_pref', { loc: S.loc, radius: S.radius, thr: S.thr });
 const status = t => { $('status').textContent = t; };
+const HOURS = 120; // ICON-CH2 rechnet 5 Tage
 
 // ---------- Karte ----------
-const map = L.map('map', { preferCanvas: true, zoomControl: false, attributionControl: true }).setView([46.8, 8.3], 8);
+const map = L.map('map', { zoomControl: false }).setView([46.8, 8.3], 8);
 L.control.zoom({ position: 'topright' }).addTo(map);
 const base = {
   'Karte': L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }),
@@ -111,6 +135,9 @@ base[baseName].addTo(map);
 L.control.layers(base, null, { position: 'topright' }).addTo(map);
 map.on('baselayerchange', e => LS.set('ss_base', e.name));
 const layer = L.layerGroup().addTo(map);
+const Title = L.Control.extend({ onAdd(){ const d = L.DomUtil.create('div', 'maptitle'); d.hidden = true; return d; } });
+const title = new Title({ position: 'topleft' }).addTo(map);
+const setTitle = (a, b) => { const d = title.getContainer(); d.hidden = !a; d.innerHTML = `${esc(a)}${b ? `<small>${esc(b)}</small>` : ''}`; };
 
 // ---------- Geometrie ----------
 const RE = 6371, rad = d => d * Math.PI / 180, deg = r => r * 180 / Math.PI;
@@ -129,7 +156,7 @@ function bearing(a, b, c, d){
   const x = Math.cos(rad(a))*Math.sin(rad(c)) - Math.sin(rad(a))*Math.cos(rad(c))*Math.cos(rad(d-b));
   return (deg(Math.atan2(y, x)) + 360) % 360;
 }
-const DIRS = ['N','NO','O','SO','S','SW','W','NW'];
+const DIRS = ['Norden','Nordosten','Osten','Südosten','Süden','Südwesten','Westen','Nordwesten'];
 const dirOf = b => DIRS[Math.round(b / 45) % 8];
 
 // Ringe: innen dicht (Hochnebel-Kanten), aussen gröber. ~210 Punkte bei 100 km.
@@ -147,7 +174,7 @@ function grid(lat, lon, max){
 const VARS = 'sunshine_duration,cloud_cover,cloud_cover_low,is_day,temperature_2m';
 async function fetchChunk(pts, model){
   const la = pts.map(p => p[0].toFixed(3)).join(','), lo = pts.map(p => p[1].toFixed(3)).join(',');
-  let u = `https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&hourly=${VARS}&past_hours=1&forecast_hours=50&timeformat=unixtime&timezone=GMT`;
+  let u = `https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&hourly=${VARS}&past_hours=1&forecast_hours=${HOURS}&timeformat=unixtime&timezone=GMT`;
   if (model) u += `&models=${model}`;
   const r = await fetch(u);
   if (!r.ok){ let m = 'HTTP ' + r.status; try { m = (await r.json()).reason || m; } catch(e){} throw new Error(m); }
@@ -157,8 +184,7 @@ async function fetchChunk(pts, model){
 async function fetchAll(pts, model, prog){
   const out = [];
   for (let i = 0; i < pts.length; i += 100){
-    const c = pts.slice(i, i + 100);
-    out.push(...await fetchChunk(c, model));
+    out.push(...await fetchChunk(pts.slice(i, i + 100), model));
     prog && prog(Math.min(i + 100, pts.length), pts.length);
   }
   return out;
@@ -168,24 +194,24 @@ const empty = o => !o || !o.hourly || !o.hourly.sunshine_duration || o.hourly.su
 async function load(force){
   if (!S.loc) return;
   const my = ++S.req;
-  const key = `${S.loc[0].toFixed(3)}_${S.loc[1].toFixed(3)}_${S.radius}`;
+  const key = `v2_${S.loc[0].toFixed(3)}_${S.loc[1].toFixed(3)}_${S.radius}`;
   const c = LS.get('ss_cache');
   if (!force && c && c.key === key && Date.now() - c.ts < 20*60e3){ S.times = c.times; S.pts = c.pts; S.loadedAt = c.ts; afterLoad(true); return; }
   try {
     const coords = grid(S.loc[0], S.loc[1], S.radius);
     status(`Lade Wetterdaten … 0/${coords.length} Punkte`);
-    let raw = await fetchAll(coords, 'meteoswiss_icon_seamless', (d, n) => my === S.req && status(`Lade Wetterdaten … ${d}/${n} Punkte`));
+    const raw = await fetchAll(coords, 'meteoswiss_icon_seamless', (d, n) => my === S.req && status(`Lade Wetterdaten … ${d}/${n} Punkte`));
     if (my !== S.req) return;
     // Punkte ausserhalb des MeteoSwiss-Gebiets: globales Best-Match-Modell nachladen
     const miss = raw.map((o, i) => empty(o) ? i : -1).filter(i => i >= 0);
     if (miss.length){
       status(`Ergänze ${miss.length} Punkte ausserhalb des MeteoSwiss-Gebiets …`);
       const fb = await fetchAll(miss.map(i => coords[i]), null);
-      miss.forEach((i, k) => { raw[i] = fb[k]; });
       if (my !== S.req) return;
+      miss.forEach((i, k) => { raw[i] = fb[k]; });
     }
-    const base = raw.find(o => !empty(o)) || raw[0];
-    S.times = base.hourly.time;
+    const base0 = raw.find(o => !empty(o)) || raw[0];
+    S.times = base0.hourly.time;
     S.pts = raw.map((o, i) => {
       const h = (o && o.hourly) || {}, idx = new Map((h.time || []).map((t, k) => [t, k]));
       const pick = a => S.times.map(t => { const k = idx.get(t); return a && k != null && a[k] != null ? a[k] : null; });
@@ -209,93 +235,152 @@ async function load(force){
 // Slot i = Stunde, die bei times[i] endet (sunshine_duration = Summe der vorangehenden Stunde)
 const isDaySlot = i => { const c = S.pts[0]; return c && (c.day[i] === 1 || (i > 0 && c.day[i-1] === 1)); };
 const sunny = (p, i) => p.sun[i] != null && p.sun[i] >= S.thr;
-function nearest(i){
+function nearestOf(i){
   let best = null;
   for (const p of S.pts) if (sunny(p, i) && (!best || p.km < best.km)) best = p;
   return best;
 }
 const hh = ts => new Date(ts * 1000).toLocaleTimeString('de-CH', { hour: '2-digit' }).replace(/\D/g, '');
-const dayLbl = ts => {
-  const d = new Date(ts * 1000), t = new Date(), m = new Date(); m.setDate(t.getDate() + 1);
-  if (d.toDateString() === t.toDateString()) return 'Heute';
-  if (d.toDateString() === m.toDateString()) return 'Morgen';
-  return d.toLocaleDateString('de-CH', { weekday: 'short' });
-};
+const dKey = ts => new Date(ts * 1000).toDateString();
+const dayOffset = ts => { const a = new Date(ts * 1000), b = new Date(); a.setHours(0,0,0,0); b.setHours(0,0,0,0); return Math.round((a - b) / 864e5); };
+const dayName = ts => { const o = dayOffset(ts); if (o === 0) return 'Heute'; if (o === 1) return 'Morgen'; return new Date(ts * 1000).toLocaleDateString('de-CH', { weekday: 'long' }); };
+const dayDate = ts => new Date(ts * 1000).toLocaleDateString('de-CH', { day: 'numeric', month: 'numeric' });
+const quality = o => o <= 1 ? 'Prognose gut' : o === 2 ? 'Prognose mittel' : 'nur Tendenz';
 function slots(){
   const now = Date.now() / 1000, out = [];
-  S.times.forEach((t, i) => { if (t > now && isDaySlot(i)) out.push(i); });
+  S.times.forEach((t, i) => { if (t > now && isDaySlot(i) && S.pts[0].sun[i] != null) out.push(i); });
   return out;
+}
+function daysOf(sl){
+  const m = new Map();
+  for (const i of sl){ const k = dKey(S.times[i] - 3600); if (!m.has(k)) m.set(k, []); m.get(k).push(i); }
+  return [...m.values()];
 }
 
 function afterLoad(fit){
+  S.near = S.times.map((_, i) => nearestOf(i));
   const sl = slots();
-  if (S.sel == null || !sl.includes(S.sel)) S.sel = sl[0] ?? null;
+  if (S.sel == null || !sl.includes(S.sel)) S.sel = sl.find(i => S.near[i]) ?? sl[0] ?? null;
+  S.day = S.sel != null ? dKey(S.times[S.sel] - 3600) : null;
   const age = Math.round((Date.now() - S.loadedAt) / 60e3);
-  status(`${S.pts.length} Punkte · ${S.radius} km · Stand vor ${age} min`);
-  renderHours(sl); render();
-  if (fit) map.fitBounds(L.latLng(S.loc).toBounds(S.radius * 2000 * 0.85));
+  status(`Umkreis ${S.radius} km · Daten von vor ${age} min`);
+  renderDays(); renderHours(); render();
+  if (fit) map.fitBounds(L.latLng(S.loc).toBounds(S.radius * 2000 * 0.8));
 }
 
-function renderHours(sl){
-  let html = '', lastDay = '';
-  for (const i of sl){
-    const t = S.times[i], dl = dayLbl(t - 3600);
-    if (dl !== lastDay){ html += `<span class="day">${esc(dl)}</span>`; lastDay = dl; }
-    const b = nearest(i);
+function renderDays(){
+  const ds = daysOf(slots());
+  $('days').innerHTML = ds.map(d => {
+    const t = S.times[d[0]] - 3600, k = dKey(t), o = dayOffset(t);
+    const withSun = d.filter(i => S.near[i]);
+    const minKm = withSun.length ? Math.min(...withSun.map(i => S.near[i].km)) : null;
+    const meH = d.filter(i => sunny(S.pts[0], i)).length;
+    const line = minKm == null ? '<span class="n">keine Sonne</span>' : meH ? `<span class="s">bei Dir ca. ${meH} h</span>` : `<span class="s">ab ${Math.round(minKm)} km</span>`;
+    return `<button type="button" data-k="${esc(k)}" aria-pressed="${k === S.day}"><b>${esc(dayName(t))}</b>${line}<span class="q">${dayDate(t)} · ${quality(o)}</span></button>`;
+  }).join('') || '<span class="note">Keine Tagesstunden im Prognosezeitraum.</span>';
+  const cur = $('days').querySelector('[aria-pressed=true]');
+  cur && cur.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+function renderHours(){
+  const sl = slots().filter(i => dKey(S.times[i] - 3600) === S.day);
+  $('hours').innerHTML = sl.map(i => {
+    const t = S.times[i], b = S.near[i];
     const lab = !b ? '–' : b.km < 1 ? 'hier' : `${Math.round(b.km)} km`;
-    html += `<button type="button" data-i="${i}" class="${b ? 'has' : ''}" aria-pressed="${i === S.sel}"><b>${hh(t - 3600)}–${hh(t)}</b><span>${lab}</span></button>`;
-  }
-  $('hours').innerHTML = html || '<span class="day">Keine Tagesstunden in den nächsten 2 Tagen.</span>';
+    return `<button type="button" data-i="${i}" class="${b ? 'has' : ''}" aria-pressed="${i === S.sel}"><b>${hh(t - 3600)}–${hh(t)}</b><span>${lab}</span></button>`;
+  }).join('');
   const cur = $('hours').querySelector('[aria-pressed=true]');
   cur && cur.scrollIntoView({ block: 'nearest', inline: 'center' });
 }
 
-const colOf = m => m == null ? '#c9c9c9' : m >= 50 ? '#f08c00' : m >= 30 ? '#fbbf24' : m >= 10 ? '#fde68a' : '#8b95a1';
+// ---------- Sonnenfläche (interpoliert, als Bild über der Karte) ----------
+function sunImage(i){
+  const W = 220, H = 220, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d'), img = ctx.createImageData(W, H);
+  const b = L.latLng(S.loc).toBounds(S.radius * 2000 * 1.04);
+  const my = lat => Math.log(Math.tan(Math.PI / 4 + rad(lat) / 2));
+  const yN = my(b.getNorth()), yS = my(b.getSouth()), w = b.getWest(), e = b.getEast();
+  const kx = Math.cos(rad(S.loc[0])) * 111.32, ky = 110.57;
+  const P = S.pts.filter(p => p.sun[i] != null).map(p => [p.lat, p.lon, p.sun[i]]);
+  const lo = S.thr - 15, span = 30; // weicher Übergang um die Sonnen-Schwelle
+  for (let y = 0; y < H; y++){
+    const lat = deg(2 * Math.atan(Math.exp(yN + (yS - yN) * (y + .5) / H)) - Math.PI / 2);
+    for (let x = 0; x < W; x++){
+      const lon = w + (e - w) * (x + .5) / W;
+      const dc = Math.hypot((lon - S.loc[1]) * kx, (lat - S.loc[0]) * ky);
+      const o = (y * W + x) * 4;
+      if (dc > S.radius){ img.data[o + 3] = 0; continue; }
+      let sw = 0, sv = 0;
+      for (const p of P){
+        const d2 = ((lon - p[1]) * kx) ** 2 + ((lat - p[0]) * ky) ** 2 + 0.5;
+        const wt = 1 / (d2 * Math.sqrt(d2));
+        sw += wt; sv += wt * p[2];
+      }
+      const m = sv / sw, t = Math.max(0, Math.min(1, (m - lo) / span));
+      const edge = Math.min(1, (S.radius - dc) / (S.radius * 0.04));
+      img.data[o]     = 90 + t * 165;
+      img.data[o + 1] = 100 + t * 76;
+      img.data[o + 2] = 115 - t * 115;
+      img.data[o + 3] = (95 + t * 45) * edge;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  return { url: cv.toDataURL(), bounds: b };
+}
+
+const pinfo = (p, i) => `${p.sun[i] ?? '?'} min Sonne · Wolken ${p.cc[i] ?? '?'} % (tief ${p.low[i] ?? '?'} %) · ${p.t[i] != null ? Math.round(p.t[i]) + ' °C' : ''}${p.elev != null ? ' · ' + fmt(p.elev) + ' m ü. M.' : ''}`;
 const navLinks = p => `<div class="nav"><a href="https://www.google.com/maps/dir/?api=1&destination=${p.lat.toFixed(5)},${p.lon.toFixed(5)}" target="_blank" rel="noopener">Google Maps</a><a href="https://maps.apple.com/?daddr=${p.lat.toFixed(5)},${p.lon.toFixed(5)}" target="_blank" rel="noopener">Apple Karten</a></div>`;
-const pinfo = (p, i) => `${p.sun[i] ?? '?'} min Sonne · Wolken ${p.cc[i] ?? '?'} % (tief ${p.low[i] ?? '?'} %) · ${p.t[i] != null ? Math.round(p.t[i]) + ' °C' : ''} · ${p.elev != null ? fmt(p.elev) + ' m ü. M.' : ''}`;
+const slotTxt = i => `${dayName(S.times[i] - 3600)}, ${hh(S.times[i] - 3600)}–${hh(S.times[i])} Uhr`;
 
 function render(){
   layer.clearLayers();
   const i = S.sel;
   if (!S.loc) return;
   if (i == null){
-    $('best').innerHTML = '<div class="where">Gerade Nacht.</div><div class="meta">Keine Tagesstunden im Prognosezeitraum.</div>';
+    setTitle('');
+    $('best').innerHTML = '<div class="where">Keine Daten für Tagesstunden.</div>';
     $('list').innerHTML = ''; return;
   }
-  for (const p of S.pts.slice(1)){
-    L.circleMarker([p.lat, p.lon], { radius: 7, color: '#fff', weight: 1, fillColor: colOf(p.sun[i]), fillOpacity: .9 })
-      .bindPopup(`<b>${Math.round(p.km)} km ${esc(p.dir)}</b><br>${esc(pinfo(p, i))}`).addTo(layer);
-  }
-  const me = S.pts[0];
-  L.circleMarker(S.loc, { radius: 9, color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 })
-    .bindPopup(`<b>Dein Standort</b><br>${esc(pinfo(me, i))}`).addTo(layer);
+  const im = sunImage(i);
+  L.imageOverlay(im.url, im.bounds, { interactive: false }).addTo(layer);
+  [25, 50, 100, 150].filter(r => r <= S.radius).forEach(r => {
+    L.circle(S.loc, { radius: r * 1000, color: '#333', weight: 1, opacity: .5, dashArray: '4 6', fill: false, interactive: false }).addTo(layer);
+    L.marker(dest(S.loc[0], S.loc[1], r, 0), { interactive: false, icon: L.divIcon({ className: '', html: `<span class="ring">${r} km</span>`, iconSize: [0, 0] }) }).addTo(layer);
+  });
+  const me = S.pts[0], b = S.near[i], o = dayOffset(S.times[i] - 3600);
+  L.circleMarker(S.loc, { radius: 8, color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1, interactive: false })
+    .bindTooltip('Du', { permanent: true, direction: 'left', offset: [-8, 0], className: 'mt' }).addTo(layer);
 
-  const b = nearest(i), slot = `${hh(S.times[i] - 3600)}–${hh(S.times[i])} Uhr`;
   let h;
   if (!b){
-    const next = slots().find(k => k > i && nearest(k));
-    h = `<div class="where">Keine Sonne im Umkreis von ${S.radius} km</div><div class="meta">${esc(dayLbl(S.times[i]-3600))}, ${slot}.` +
-        (next != null ? ` Nächste Sonne: ${esc(dayLbl(S.times[next]-3600))} ${hh(S.times[next]-3600)} Uhr, ${Math.round(nearest(next).km)} km.` : '') + '</div>';
+    const next = slots().find(k => k > i && S.near[k]);
+    setTitle(slotTxt(i), 'Keine Sonne im Umkreis');
+    h = `<div class="k">${esc(slotTxt(i))}</div><div class="where">Keine Sonne im Umkreis von ${S.radius} km</div>` +
+        (next != null ? `<div class="meta">Nächste Sonne: ${esc(slotTxt(next))}, ${Math.round(S.near[next].km)} km Richtung ${esc(S.near[next].dir || 'hier')}.</div>` : '');
   } else if (b === me){
-    h = `<div class="big">Bei Dir</div><div class="where">${b.sun[i]} min Sonne erwartet</div><div class="meta">${esc(dayLbl(S.times[i]-3600))}, ${slot} · ${esc(pinfo(b, i))}</div>`;
+    setTitle(slotTxt(i), 'Sonne bei Dir');
+    h = `<div class="k">${esc(slotTxt(i))}</div><div class="big">Sonne bei Dir</div><div class="meta">${esc(pinfo(b, i))}</div>`;
   } else {
-    L.polyline([S.loc, [b.lat, b.lon]], { color: '#e2611b', weight: 3, dashArray: '6 6' }).addTo(layer);
-    L.marker([b.lat, b.lon], { icon: L.divIcon({ className: '', html: '<div class="sunpin"></div>', iconSize: [26, 26] }) }).addTo(layer);
-    h = `<div class="big">${Math.round(b.km)} km ${esc(b.dir)}</div><div class="where" data-name="${b.lat},${b.lon}">nächste Sonne</div>` +
-        `<div class="meta">${esc(dayLbl(S.times[i]-3600))}, ${slot} · ${esc(pinfo(b, i))}</div>`;
-    // Hochnebel-Hinweis
-    const sunnyPts = S.pts.filter(p => sunny(p, i) && p.elev != null).map(p => p.elev).sort((x, y) => x - y);
-    if ((me.low[i] ?? 0) >= 70 && sunnyPts.length >= 3 && me.elev != null && sunnyPts[Math.floor(sunnyPts.length * .2)] > me.elev + 250)
-      h += `<div class="hint">Hochnebel-Verdacht: Bei Dir ${me.low[i]} % tiefe Wolken. Sonnige Punkte liegen meist über ca. ${fmt(sunnyPts[Math.floor(sunnyPts.length * .2)])} m ü. M.</div>`;
+    setTitle(slotTxt(i), `Nächste Sonne: ${Math.round(b.km)} km ${b.dir}`);
+    L.polyline([S.loc, [b.lat, b.lon]], { color: '#e2611b', weight: 3, dashArray: '6 6', interactive: false }).addTo(layer);
+    L.marker([b.lat, b.lon], { icon: L.divIcon({ className: '', html: '<div class="sunpin"></div>', iconSize: [30, 30] }) })
+      .bindTooltip(`Nächste Sonne · ${Math.round(b.km)} km`, { permanent: true, direction: 'top', offset: [0, -14], className: 'bt' }).addTo(layer);
+    h = `<div class="k">${esc(slotTxt(i))} · nächste Sonne</div><div class="big">${Math.round(b.km)} km</div>` +
+        `<div class="where">Richtung ${esc(b.dir)} · <span data-name="${b.lat},${b.lon}"></span></div><div class="meta">${esc(pinfo(b, i))}</div>`;
+    const ev = S.pts.filter(p => sunny(p, i) && p.elev != null).map(p => p.elev).sort((x, y) => x - y);
+    const p20 = ev[Math.floor(ev.length * .2)];
+    if ((me.low[i] ?? 0) >= 70 && ev.length >= 3 && me.elev != null && p20 > me.elev + 250)
+      h += `<div class="hint">Hochnebel-Lage: Bei Dir ${me.low[i]} % tiefe Wolken. Sonnig ist es meist ab ca. ${fmt(p20)} m ü. M.</div>`;
     h += navLinks(b);
   }
+  if (o >= 3) h += '<div class="warn">Nur Tendenz: Prognose kann sich noch stark ändern.</div>';
+  else if (o === 2) h += '<div class="warn">Prognose mittel: Ort und Zeit können sich noch verschieben.</div>';
   $('best').innerHTML = h;
 
-  const top = S.pts.filter(p => sunny(p, i)).sort((x, y) => x.km - y.km).slice(0, 8);
-  $('list').innerHTML = top.map(p =>
-    `<li data-lat="${p.lat}" data-lon="${p.lon}"><span class="dot" style="background:${colOf(p.sun[i])}"></span>` +
-    `<span><span class="nm"${p === me ? '' : ` data-name="${p.lat},${p.lon}"`}>${p === me ? 'Dein Standort' : esc(p.dir) + ' · ' + (p.elev != null ? fmt(p.elev) + ' m' : '')}</span><small>${p.sun[i]} min Sonne · Wolken ${p.cc[i] ?? '?'} %</small></span>` +
-    `<span class="km">${p.km < 1 ? '0' : Math.round(p.km)} km</span></li>`).join('');
+  const top = S.pts.filter(p => p !== me && sunny(p, i)).sort((x, y) => x.km - y.km).slice(0, 6);
+  $('list').innerHTML = top.length ? top.map(p =>
+    `<li data-lat="${p.lat}" data-lon="${p.lon}"><span class="dot"></span>` +
+    `<span><span class="nm"><span data-name="${p.lat},${p.lon}">${esc(p.dir)}</span>${p.elev != null ? ' · ' + fmt(p.elev) + ' m' : ''}</span><small>${p.sun[i]} min Sonne · Richtung ${esc(p.dir)}</small></span>` +
+    `<span class="km">${Math.round(p.km)} km</span></li>`).join('') : '';
   names();
 }
 
@@ -305,7 +390,7 @@ let nq = Promise.resolve();
 function names(){
   document.querySelectorAll('[data-name]').forEach(el => {
     const [la, lo] = el.dataset.name.split(',').map(Number), k = la.toFixed(2) + ',' + lo.toFixed(2);
-    const apply = n => { if (n && el.isConnected) el.textContent = el.classList.contains('nm') ? `${n} · ${el.textContent.split(' · ').slice(1).join(' · ')}` : n; };
+    const apply = n => { if (n && el.isConnected) el.textContent = n; };
     if (nameCache[k] !== undefined){ apply(nameCache[k]); return; }
     nq = nq.then(async () => {
       if (!el.isConnected) return;
@@ -333,12 +418,19 @@ function gps(){
   status('Standort wird ermittelt …');
   navigator.geolocation.getCurrentPosition(
     p => setLoc(p.coords.latitude, p.coords.longitude),
-    e => { status(S.loc ? 'GPS nicht verfügbar – letzter Standort wird verwendet.' : 'GPS nicht verfügbar – Ort suchen oder auf Karte wählen.'); if (S.loc) load(false); },
+    () => { status(S.loc ? 'GPS nicht verfügbar – letzter Standort wird verwendet.' : 'GPS nicht verfügbar – Ort suchen oder auf Karte wählen.'); if (S.loc) load(false); },
     { enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 }
   );
 }
 
 // ---------- Events ----------
+$('days').addEventListener('click', e => {
+  const b = e.target.closest('button[data-k]'); if (!b) return;
+  S.day = b.dataset.k;
+  const sl = slots().filter(i => dKey(S.times[i] - 3600) === S.day);
+  S.sel = sl.find(i => S.near[i]) ?? sl[0] ?? null;
+  renderDays(); renderHours(); render();
+});
 $('hours').addEventListener('click', e => {
   const b = e.target.closest('button[data-i]'); if (!b) return;
   S.sel = +b.dataset.i;
@@ -348,10 +440,18 @@ $('hours').addEventListener('click', e => {
 $('list').addEventListener('click', e => {
   const li = e.target.closest('li'); if (!li) return;
   map.setView([+li.dataset.lat, +li.dataset.lon], 11);
+  map.getContainer().scrollIntoView({ behavior: 'smooth' });
 });
 $('gps').addEventListener('click', gps);
 $('pick').addEventListener('click', () => { S.pick = !S.pick; $('pick').classList.toggle('on', S.pick); status(S.pick ? 'Tippe auf die Karte, um den Standort zu setzen.' : ''); });
-map.on('click', e => { if (!S.pick) return; S.pick = false; $('pick').classList.remove('on'); setLoc(e.latlng.lat, e.latlng.lng); });
+map.on('click', e => {
+  if (S.pick){ S.pick = false; $('pick').classList.remove('on'); setLoc(e.latlng.lat, e.latlng.lng); return; }
+  if (S.sel == null || !S.pts.length) return;
+  let n = null, nd = Infinity;
+  for (const p of S.pts){ const d = dist(e.latlng.lat, e.latlng.lng, p.lat, p.lon); if (d < nd){ nd = d; n = p; } }
+  if (!n || nd > 20) return;
+  L.popup().setLatLng(e.latlng).setContent(`<b>${n === S.pts[0] ? 'Dein Standort' : Math.round(n.km) + ' km Richtung ' + esc(n.dir)}</b><br>${esc(pinfo(n, S.sel))}<br><small>Wert des nächsten Rasterpunkts (${nd.toFixed(1)} km entfernt)</small>`).openOn(map);
+});
 $('sf').addEventListener('submit', async e => {
   e.preventDefault();
   const q = $('q').value.trim(); if (!q) return;
@@ -363,7 +463,7 @@ $('sf').addEventListener('submit', async e => {
   } catch(err){ status('Suche fehlgeschlagen: ' + err.message); }
 });
 $('rad').addEventListener('change', e => { S.radius = +e.target.value; savePref(); load(false); });
-$('thr').addEventListener('change', e => { S.thr = +e.target.value; savePref(); if (S.pts.length) afterLoad(); });
+$('thr').addEventListener('change', e => { S.thr = +e.target.value; savePref(); if (S.pts.length) afterLoad(false); });
 $('refresh').addEventListener('click', () => load(true));
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S.loc && Date.now() - S.loadedAt > 20*60e3) load(true); });
 
