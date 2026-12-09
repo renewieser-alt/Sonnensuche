@@ -33,7 +33,8 @@ button,input,select{font:inherit;font-size:16px;color:inherit}
 .app>header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px 8px 16px;background:var(--sun);color:var(--sunink)}
 h1{margin:0;font-size:20px;font-weight:800;line-height:1.1}
 #status{display:block;font-size:12px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.locbtn{display:flex;align-items:center;gap:6px;min-height:40px;max-width:55%;border:0;border-radius:20px;padding:0 14px;background:rgba(255,255,255,.55);color:var(--sunink);font-weight:600;font-size:15px;cursor:pointer}
+.app>header>div{flex:1}
+.locbtn{flex:none;display:flex;align-items:center;gap:6px;min-height:40px;max-width:55%;border:0;border-radius:20px;padding:0 14px;background:rgba(255,255,255,.55);color:var(--sunink);font-weight:600;font-size:15px;cursor:pointer}
 .locbtn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .locbtn svg{flex:none}
 #map{background:var(--line)}
@@ -251,7 +252,10 @@ async function fetchChunk(pts, model){
   let u = `https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&hourly=${VARS}&past_hours=1&forecast_hours=${HOURS}&timeformat=unixtime&timezone=GMT`;
   if (model) u += `&models=${model}`;
   const r = await fetch(u);
-  if (!r.ok){ let m = 'HTTP ' + r.status; try { m = (await r.json()).reason || m; } catch(e){} throw new Error(m); }
+  if (!r.ok){
+    let m = 'HTTP ' + r.status; try { m = (await r.json()).reason || m; } catch(e){}
+    const err = new Error(m); err.limit = r.status === 429 || /limit/i.test(m); throw err;
+  }
   const j = await r.json();
   return Array.isArray(j) ? j : [j];
 }
@@ -267,10 +271,13 @@ const empty = o => !o || !o.hourly || !o.hourly.sunshine_duration || o.hourly.su
 
 async function load(force){
   if (!S.loc) return;
+  const key = `v3_${S.loc[0].toFixed(2)}_${S.loc[1].toFixed(2)}_${S.radius}`;
+  if (!force && S.inflight === key) return; // gleiche Abfrage läuft schon
   const my = ++S.req;
-  const key = `v2_${S.loc[0].toFixed(3)}_${S.loc[1].toFixed(3)}_${S.radius}`;
   const c = LS.get('ss_cache');
   if (!force && c && c.key === key && Date.now() - c.ts < 20*60e3){ S.times = c.times; S.pts = c.pts; S.loadedAt = c.ts; afterLoad(true); return; }
+  clearTimeout(S.retry);
+  S.inflight = key;
   try {
     const coords = grid(S.loc[0], S.loc[1], S.radius);
     status(`Lade Wetter … 0/${coords.length}`);
@@ -301,7 +308,13 @@ async function load(force){
     LS.set('ss_cache', { key, ts: S.loadedAt, times: S.times, pts: S.pts });
     afterLoad(true);
   } catch(e){
-    if (my === S.req) status('Fehler: ' + e.message);
+    if (my !== S.req) return;
+    if (e.limit){
+      status(`Wetterdienst-Limit erreicht – neuer Versuch in 1 min${S.pts.length ? ' (zeige ältere Daten)' : ''}`);
+      S.retry = setTimeout(() => load(true), 65e3);
+    } else status(navigator.onLine === false ? 'Offline – keine Wetterdaten' : 'Wetterdaten nicht verfügbar – später neu laden');
+  } finally {
+    if (my === S.req) S.inflight = null;
   }
 }
 
@@ -561,7 +574,9 @@ function names(){
 
 // ---------- Standort ----------
 function setLocName(){ const el = $('locname'); el.dataset.name = `${S.loc[0]},${S.loc[1]}`; el.textContent = 'Standort'; names(); }
-function setLoc(lat, lon){
+function setLoc(lat, lon, fromGps){
+  // GPS liefert jedes Mal leicht andere Koordinaten: kleine Abweichungen ignorieren, solange Daten frisch sind
+  if (fromGps && S.loc && dist(S.loc[0], S.loc[1], lat, lon) < 2 && (S.inflight || (S.pts.length && Date.now() - S.loadedAt < 20*60e3))) return;
   S.loc = [lat, lon]; S.sel = null; savePref(); setLocName();
   map.setView(S.loc, 9); load(false); loadSpots();
 }
@@ -569,7 +584,7 @@ function gps(){
   if (!navigator.geolocation){ status('Kein GPS – Ort unter Einstellungen wählen.'); $('settings').open = true; return; }
   status('Standort wird ermittelt …');
   navigator.geolocation.getCurrentPosition(
-    p => setLoc(p.coords.latitude, p.coords.longitude),
+    p => setLoc(p.coords.latitude, p.coords.longitude, true),
     () => { status(S.loc ? 'Kein GPS – letzter Standort.' : 'Kein GPS – Ort unter Einstellungen wählen.'); if (!S.loc) $('settings').open = true; },
     { enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 }
   );
