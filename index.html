@@ -62,6 +62,7 @@ h1{margin:0;font-size:20px;font-weight:800;line-height:1.1}
 .nav a+a{background:transparent;color:var(--ink);border:1px solid var(--line)}
 </style>
 <section class="panel">
+  <div id="quick" class="quick" aria-label="Gespeicherte Orte" hidden></div>
   <div id="hero" class="hero"><div class="where">Noch keine Daten</div><div class="meta">Erlaube den Standortzugriff oder wähle oben rechts einen Ort.</div></div>
 
 <style>
@@ -131,12 +132,23 @@ details.box>div{padding:0 16px 16px;display:grid;gap:10px}
 form.row input{flex:1 1 160px}
 .row label{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut)}
 .note{font-size:13px;color:var(--mut);margin:0}
+.sub{font-size:13px;font-weight:600;color:var(--mut);margin:4px 0 -2px}
+.fav{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.fav button{border:0!important;border-radius:0!important}
+.fav button+button{border-left:1px solid var(--line)!important;color:var(--mut);padding:0 14px}
+.quick{display:flex;gap:6px;overflow-x:auto;margin:-4px 0 -6px;padding-bottom:2px}
+.quick button{flex:none;min-height:40px;padding:0 14px;border:1px solid var(--line);background:var(--card);border-radius:20px;cursor:pointer;font-size:14px;font-weight:600;white-space:nowrap}
+.quick [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 </style>
   <details class="box" id="settings">
     <summary>Standort &amp; Einstellungen</summary>
     <div>
       <div class="row"><button id="gps" type="button">Mein Standort (GPS)</button><button id="pick" type="button">Auf Karte tippen</button></div>
       <form id="sf" class="row"><input id="q" type="search" placeholder="Ort suchen, z.B. Wil SG" autocomplete="off"><button>Suchen</button></form>
+      <p class="sub">Gespeicherte Orte</p>
+      <div id="favlist" class="row"></div>
+      <form id="favform" class="row"><input id="favname" type="text" placeholder="Name, z.B. Zuhause" autocomplete="off"><button>Aktuellen Ort speichern</button></form>
+      <div class="row"><label>Beim Öffnen <select id="startmode"></select></label></div>
       <div class="row">
         <label>Umkreis <select id="rad"><option value="50">50 km</option><option value="100">100 km</option><option value="150">150 km</option></select></label>
         <label>Sonnig ab <select id="thr"><option value="20">20 min/h</option><option value="30">30 min/h</option><option value="45">45 min/h</option></select></label>
@@ -577,21 +589,61 @@ function setLocName(){ const el = $('locname'); el.dataset.name = `${S.loc[0]},$
 function setLoc(lat, lon, fromGps){
   // GPS liefert jedes Mal leicht andere Koordinaten: kleine Abweichungen ignorieren, solange Daten frisch sind
   if (fromGps && S.loc && dist(S.loc[0], S.loc[1], lat, lon) < 2 && (S.inflight || (S.pts.length && Date.now() - S.loadedAt < 20*60e3))) return;
-  S.loc = [lat, lon]; S.sel = null; savePref(); setLocName();
+  S.loc = [lat, lon]; S.sel = null; savePref(); setLocName(); renderFavs();
   map.setView(S.loc, 9); load(false); loadSpots();
 }
-function gps(){
+function gps(manual){
   if (!navigator.geolocation){ status('Kein GPS – Ort unter Einstellungen wählen.'); $('settings').open = true; return; }
   status('Standort wird ermittelt …');
   navigator.geolocation.getCurrentPosition(
-    p => setLoc(p.coords.latitude, p.coords.longitude, true),
+    p => setLoc(p.coords.latitude, p.coords.longitude, !manual),
     () => { status(S.loc ? 'Kein GPS – letzter Standort.' : 'Kein GPS – Ort unter Einstellungen wählen.'); if (!S.loc) $('settings').open = true; },
     { enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 }
   );
 }
 
+// ---------- Gespeicherte Orte ----------
+let favs = LS.get('ss_favs') || [];
+let startMode = LS.get('ss_start') || 'gps';
+const isHere = f => S.loc && dist(f.lat, f.lon, S.loc[0], S.loc[1]) < 0.5;
+function renderFavs(){
+  const q = $('quick');
+  q.hidden = !favs.length;
+  q.innerHTML = favs.length ? `<button type="button" data-gps aria-pressed="false">GPS</button>` +
+    favs.map((f, i) => `<button type="button" data-f="${i}" aria-pressed="${isHere(f)}">${esc(f.name)}</button>`).join('') : '';
+  $('favlist').innerHTML = favs.length ? favs.map((f, i) =>
+    `<span class="fav"><button type="button" data-f="${i}">${esc(f.name)}</button><button type="button" data-del="${i}" aria-label="${esc(f.name)} löschen">×</button></span>`).join('')
+    : '<span class="note">Noch keine. Wähle einen Ort und speichere ihn hier.</span>';
+  const sm = $('startmode');
+  sm.innerHTML = '<option value="gps">Mein Standort (GPS)</option><option value="last">Zuletzt gewählter Ort</option>' +
+    favs.map(f => `<option value="fav:${esc(f.name)}">${esc(f.name)}</option>`).join('');
+  sm.value = startMode; if (sm.value !== startMode){ startMode = 'gps'; sm.value = 'gps'; }
+}
+const favClick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.hasAttribute('data-gps')) return gps(true);
+  if (b.dataset.del != null){
+    const f = favs.splice(+b.dataset.del, 1)[0];
+    if (f && startMode === 'fav:' + f.name){ startMode = 'gps'; LS.set('ss_start', startMode); }
+    LS.set('ss_favs', favs); renderFavs(); return;
+  }
+  if (b.dataset.f != null){ const f = favs[+b.dataset.f]; if (f){ setLoc(f.lat, f.lon); map.getContainer().scrollIntoView({ behavior: 'smooth' }); } }
+};
+$('quick').addEventListener('click', favClick);
+$('favlist').addEventListener('click', favClick);
+$('favform').addEventListener('submit', e => {
+  e.preventDefault();
+  if (!S.loc){ status('Zuerst einen Ort wählen.'); return; }
+  const name = ($('favname').value.trim() || $('locname').textContent.trim() || 'Ort').slice(0, 40);
+  favs = favs.filter(f => f.name !== name);
+  favs.push({ name, lat: +S.loc[0].toFixed(4), lon: +S.loc[1].toFixed(4) });
+  LS.set('ss_favs', favs); $('favname').value = ''; renderFavs();
+  status(`«${name}» gespeichert`);
+});
+$('startmode').addEventListener('change', e => { startMode = e.target.value; LS.set('ss_start', startMode); });
+
 // ---------- Events ----------
-$('locbtn').addEventListener('click', () => { const d = $('settings'); d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+$('locbtn').addEventListener('click', () => { $('favname').placeholder = `Name, z.B. ${$('locname').textContent.trim() || 'Zuhause'}`; const d = $('settings'); d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 $('days').addEventListener('click', e => {
   const b = e.target.closest('button[data-k]'); if (!b) return;
   S.day = b.dataset.k;
@@ -617,7 +669,7 @@ $('chips').addEventListener('click', e => {
   spotOn[b.dataset.k] = !spotOn[b.dataset.k]; LS.set('ss_spoton', spotOn);
   if (S.sel != null) renderSpots(S.sel); else renderChips();
 });
-$('gps').addEventListener('click', gps);
+$('gps').addEventListener('click', () => gps(true));
 $('pick').addEventListener('click', () => {
   S.pick = !S.pick; $('pick').classList.toggle('on', S.pick);
   status(S.pick ? 'Tippe auf die Karte …' : '');
@@ -648,9 +700,11 @@ $('refresh').addEventListener('click', () => { load(true); if (S.spotState !== '
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S.loc && Date.now() - S.loadedAt > 20*60e3) load(true); });
 
 // Start: letzten Standort sofort zeigen, dann GPS versuchen
-renderChips();
-if (S.loc){ setLocName(); load(false); loadSpots(); }
-gps();
+renderChips(); renderFavs();
+const startFav = startMode.startsWith('fav:') && favs.find(f => 'fav:' + f.name === startMode);
+if (startFav) setLoc(startFav.lat, startFav.lon);
+else if (startMode === 'last' && S.loc){ setLocName(); load(false); loadSpots(); }
+else { if (S.loc){ setLocName(); load(false); loadSpots(); } gps(); }
 }
 </script>
 </body>
