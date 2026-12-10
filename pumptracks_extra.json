@@ -1,11 +1,25 @@
 {
- "quelle": "mbrand.info/map (Skateparks und Pumptracks in der Schweiz), Abgleich 2026-12-10; nur Tracks ohne OSM-Pumptrack im Umkreis von 300 m",
+ "quelle": "mbrand.info/map (exakte Koordinaten) und pumptrack.com/Velosolutions (Lage ca. = Ortsmitte via geo.admin.ch), Abgleich 2026-12-10; nur Tracks ohne OSM-Pumptrack in der Nähe",
  "spots": [
+  {
+   "name": "Bike Zone Schali, Täsch (Lage ca.)",
+   "lat": 46.06825,
+   "lon": 7.77729,
+   "src": "pumptrack.com",
+   "ca": true
+  },
   {
    "name": "Kids Pumptrack Vaduz",
    "lat": 47.13537,
    "lon": 9.51739,
    "kt": "FL"
+  },
+  {
+   "name": "Pumptrack Adelboden (Lage ca.)",
+   "lat": 46.4913,
+   "lon": 7.56319,
+   "src": "pumptrack.com",
+   "ca": true
   },
   {
    "name": "Pumptrack Amriswil",
@@ -14,10 +28,38 @@
    "kt": "TG"
   },
   {
+   "name": "Pumptrack Anzère (Lage ca.)",
+   "lat": 46.29672,
+   "lon": 7.40156,
+   "src": "pumptrack.com",
+   "ca": true
+  },
+  {
    "name": "Pumptrack Arlesheim",
    "lat": 47.49099,
    "lon": 7.62198,
    "kt": "BL"
+  },
+  {
+   "name": "Pumptrack Arnex-sur-Orbe (Lage ca.)",
+   "lat": 46.69369,
+   "lon": 6.51871,
+   "src": "pumptrack.com",
+   "ca": true
+  },
+  {
+   "name": "Pumptrack Arosa (Lage ca.)",
+   "lat": 46.77799,
+   "lon": 9.67629,
+   "src": "pumptrack.com",
+   "ca": true
+  },
+  {
+   "name": "Pumptrack Bachs (Lage ca.)",
+   "lat": 47.52447,
+   "lon": 8.43919,
+   "src": "pumptrack.com",
+   "ca": true
   },
   {
    "name": "Pumptrack Belp",
@@ -32,10 +74,31 @@
    "kt": "FR"
   },
   {
+   "name": "Pumptrack Cevio (Lage ca.)",
+   "lat": 46.31472,
+   "lon": 8.60219,
+   "src": "pumptrack.com",
+   "ca": true
+  },
+  {
+   "name": "Pumptrack Champéry (Lage ca.)",
+   "lat": 46.17677,
+   "lon": 6.86969,
+   "src": "pumptrack.com",
+   "ca": true
+  },
+  {
    "name": "Pumptrack Court",
    "lat": 47.23893,
    "lon": 7.33309,
    "kt": "BE"
+  },
+  {
+   "name": "Pumptrack Disentis (Lage ca.)",
+   "lat": 46.70288,
+   "lon": 8.84962,
+   "src": "pumptrack.com",
+   "ca": true
   },
   {
    "name": "Pumptrack Embrach",
@@ -48,6 +111,13 @@
    "lat": 47.15171,
    "lon": 7.23718,
    "kt": "BE"
+  },
+  {
+   "name": "Pumptrack Faido (Lage ca.)",
+   "lat": 46.47904,
+   "lon": 8.79712,
+   "src": "pumptrack.com",
+   "ca": true
   },
   {
    "name": "Pumptrack Frutigen",
@@ -66,6 +136,20 @@
    "lat": 47.18206,
    "lon": 7.4071,
    "kt": "SO"
+  },
+  {
+   "name": "Pumptrack Grimentz (Lage ca.)",
+   "lat": 46.18099,
+   "lon": 7.57514,
+   "src": "pumptrack.com",
+   "ca": true
+  },
+  {
+   "name": "Pumptrack Grône (Lage ca.)",
+   "lat": 46.25331,
+   "lon": 7.46643,
+   "src": "pumptrack.com",
+   "ca": true
   },
   {
    "name": "Pumptrack Heitenried",
@@ -110,6 +194,13 @@
    "kt": "AG"
   },
   {
+   "name": "Pumptrack La Chaux-de-Fonds (Lage ca.)",
+   "lat": 47.09846,
+   "lon": 6.82432,
+   "src": "pumptrack.com",
+   "ca": true
+  },
+  {
    "name": "Pumptrack Landquart",
    "lat": 46.95188,
    "lon": 9.57302,
@@ -120,6 +211,13 @@
    "lat": 47.22067,
    "lon": 7.77198,
    "kt": "BE"
+  },
+  {
+   "name": "Pumptrack Leukerbad (Lage ca.)",
+   "lat": 46.37868,
+   "lon": 7.6284,
+   "src": "pumptrack.com",
+   "ca": true
   },
   {
    "name": "Pumptrack Malans",
@@ -158,6 +256,20 @@
    "kt": "LU"
   },
   {
+   "name": "Pumptrack Monthey (Lage ca.)",
+   "lat": 46.25446,
+   "lon": 6.9552,
+   "src": "pumptrack.com",
+   "ca": true
+  },
+  {
+   "name": "Pumptrack Münchwilen (Lage ca.)",
+   "lat": 47.47862,
+   "lon": 8.99584,
+   "src": "pumptrack.com",
+   "ca": true
+  },
+  {
    "name": "Pumptrack Nussbaumen",
    "lat": 47.49184,
    "lon": 8.28411,
@@ -170,10 +282,24 @@
    "kt": "ZH"
   },
   {
+   "name": "Pumptrack Pampigny (Lage ca.)",
+   "lat": 46.58071,
+   "lon": 6.42786,
+   "src": "pumptrack.com",
+   "ca": true
+  },
+  {
    "name": "Pumptrack Plateau de Diesse",
    "lat": 47.10053,
    "lon": 7.12614,
    "kt": "BE"
+  },
+  {
+   "name": "Pumptrack Porrentruy (Lage ca.)",
+   "lat": 47.41709,
+   "lon": 7.07615,
+   "src": "pumptrack.com",
+   "ca": true
   },
   {
    "name": "Pumptrack Rodersdorf",
@@ -192,6 +318,20 @@
    "lat": 47.44893,
    "lon": 8.5242,
    "kt": "ZH"
+  },
+  {
+   "name": "Pumptrack Saas-Grund (Lage ca.)",
+   "lat": 46.12518,
+   "lon": 7.93634,
+   "src": "pumptrack.com",
+   "ca": true
+  },
+  {
+   "name": "Pumptrack Samnaun (Lage ca.)",
+   "lat": 46.95972,
+   "lon": 10.39902,
+   "src": "pumptrack.com",
+   "ca": true
   },
   {
    "name": "Pumptrack Sargans",
@@ -224,6 +364,13 @@
    "kt": "SG"
   },
   {
+   "name": "Pumptrack Steckborn (Lage ca.)",
+   "lat": 47.66235,
+   "lon": 8.98112,
+   "src": "pumptrack.com",
+   "ca": true
+  },
+  {
    "name": "Pumptrack Uerkheim",
    "lat": 47.30528,
    "lon": 8.02423,
@@ -236,6 +383,13 @@
    "kt": "LU"
   },
   {
+   "name": "Pumptrack Val Schons, Andeer (Lage ca.)",
+   "lat": 46.60329,
+   "lon": 9.42656,
+   "src": "pumptrack.com",
+   "ca": true
+  },
+  {
    "name": "Pumptrack Walkringen",
    "lat": 46.94936,
    "lon": 7.61967,
@@ -246,6 +400,13 @@
    "lat": 47.13796,
    "lon": 7.92573,
    "kt": "LU"
+  },
+  {
+   "name": "Pumptrack Zinal (Lage ca.)",
+   "lat": 46.13629,
+   "lon": 7.62665,
+   "src": "pumptrack.com",
+   "ca": true
   },
   {
    "name": "Skatepark & Pumptrack Bulle",

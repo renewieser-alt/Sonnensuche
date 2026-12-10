@@ -94,9 +94,10 @@ if os.path.exists("pumptracks_extra.json"):
     osm_pump = [s for s in spots if _pump(s["t"])]
     added = 0
     for e in extra:
-        if any(_km(e["lat"], e["lon"], s["lat"], s["lon"]) < 0.3 for s in osm_pump): continue
+        r = 3.0 if e.get("ca") else 0.3   # «Lage ca.» = Ortsmitte, daher grösserer Radius
+        if any(_km(e["lat"], e["lon"], s["lat"], s["lon"]) < r for s in osm_pump): continue
         spots.append({"lat": e["lat"], "lon": e["lon"],
-                      "t": {"name": e["name"], "cycling": "pump_track", "src": "mbrand"}})
+                      "t": {"name": e["name"], "cycling": "pump_track", "src": e.get("src", "mbrand")}})
         added += 1
     print(f"Ergänzte Pumptracks: {added}")
 spots.sort(key=lambda x: (x["lat"], x["lon"]))
