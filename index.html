@@ -119,6 +119,31 @@ h1{margin:0;font-size:20px;font-weight:800;line-height:1.1}
   </div>
 
 <style>
+.flt{display:flex;flex-wrap:wrap;gap:8px}
+.flt input[type=search],.flt select{min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:0 10px}
+.flt input[type=search]{flex:1 1 180px}
+.flt label{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mut);min-height:44px}
+.flt input[type=checkbox]{width:20px;height:20px;accent-color:var(--me)}
+#slcount{font-size:13px;color:var(--mut);margin:0}
+#slist .sun{color:light-dark(#9a6a00,#ffc94d);font-weight:600}
+#slist .km small{font-weight:400}
+</style>
+  <details class="box" id="slbox">
+    <summary>Alle Bike-Spots als Liste</summary>
+    <div>
+      <div class="flt">
+        <input id="slq" type="search" placeholder="Name oder Ort filtern" autocomplete="off" aria-label="Name filtern">
+        <select id="slk" aria-label="Typ"><option value="">Alle Typen</option><option value="pump">Pumptracks</option><option value="park">Bikeparks</option><option value="bmx">BMX / Dirt</option></select>
+        <select id="sls" aria-label="Sortierung"><option value="km">Sortiert nach Distanz</option><option value="sun">Sortiert nach Sonne</option><option value="name">Sortiert nach Name</option><option value="dir">Sortiert nach Richtung</option></select>
+        <label><input id="slsun" type="checkbox"> nur mit Sonne</label>
+        <label><input id="slnamed" type="checkbox"> nur mit Namen</label>
+      </div>
+      <p id="slcount"></p>
+      <ol id="slist" class="list"></ol>
+    </div>
+  </details>
+
+<style>
 details.box{background:var(--card);border:1px solid var(--line);border-radius:14px}
 details.box summary{min-height:48px;display:flex;align-items:center;padding:0 16px;font-weight:800;cursor:pointer;list-style:none}
 details.box summary::-webkit-details-marker{display:none}
@@ -558,9 +583,10 @@ async function loadSpots(){
     }
   }
   if (my !== S.spotReq) return;
-  if (!els){ S.spotState = 'fail'; if (S.sel != null) renderSpots(S.sel); else renderChips(); return; }
+  if (!els){ S.spotState = 'fail'; if (S.sel != null) renderSpots(S.sel); else renderChips(); renderSpotList(); return; }
   S.spots = buildSpots(els); S.spotState = 'ok';
   if (S.sel != null) render(); else renderChips();
+  renderSpotList();
 }
 function spotPopup(sp, i){
   const m = sunAt(sp.lat, sp.lon, i), ok = m != null && m >= S.thr;
@@ -589,7 +615,44 @@ function renderSpots(i){
     `<span><span class="nm">${esc(sp.name || SPOT[sp.k].label)}</span><small>${esc(SPOT[sp.k].label)} · ${esc(sp.dir)} · ca. ${Math.round(m)} min Sonne</small></span>` +
     `<span class="km">${Math.round(sp.km)} km</span></li>`).join('')
     : `<li class="empty">${S.spotState === 'loading' ? 'Bike-Spots werden geladen …' : S.spotState === 'fail' ? `Bike-Spots konnten nicht geladen werden (${esc(S.spotErr || 'unbekannter Fehler')}). Unter Einstellungen «Daten neu laden».` : 'In dieser Stunde hat kein Bike-Spot im Umkreis Sonne.'}</li>`;
+  renderSpotList();
 }
+
+// ---------- Liste aller Bike-Spots (Filter + Sortierung) ----------
+const SL = Object.assign({ q: '', k: '', s: 'km', sun: false, named: false }, LS.get('ss_slist') || {});
+$('slq').value = SL.q; $('slk').value = SL.k; $('sls').value = SL.s; $('slsun').checked = SL.sun; $('slnamed').checked = SL.named;
+function renderSpotList(){
+  if (!$('slbox').open) return;
+  if (S.spotState !== 'ok'){ $('slcount').textContent = ''; $('slist').innerHTML = `<li class="empty">${S.spotState === 'loading' ? 'Bike-Spots werden geladen …' : 'Bike-Spots konnten nicht geladen werden.'}</li>`; return; }
+  const q = SL.q.trim().toLowerCase(), i = S.sel;
+  let rows = S.spots.map(sp => ({ sp, m: i == null ? null : sunAt(sp.lat, sp.lon, i) }))
+    .filter(({ sp, m }) => (!SL.k || sp.k === SL.k) && (!SL.named || sp.name) && (!q || (sp.name || '').toLowerCase().includes(q))
+      && (!SL.sun || (m != null && m >= S.thr)));
+  const nm = sp => (sp.name || '\uffff').toLowerCase();
+  const cmp = { km: (a, b) => a.sp.km - b.sp.km, sun: (a, b) => (b.m ?? -1) - (a.m ?? -1) || a.sp.km - b.sp.km,
+    name: (a, b) => nm(a.sp).localeCompare(nm(b.sp), 'de') || a.sp.km - b.sp.km, dir: (a, b) => a.sp.di - b.sp.di || a.sp.km - b.sp.km }[SL.s];
+  rows.sort(cmp);
+  $('slcount').textContent = `${rows.length} von ${S.spots.length} Spots im Umkreis von ${S.radius} km` + (i == null ? '' : ` · Sonne: ${slotTxt(i)}`);
+  $('slist').innerHTML = rows.length ? rows.map(({ sp, m }) => {
+    const ok = m != null && m >= S.thr;
+    return `<li data-lat="${sp.lat}" data-lon="${sp.lon}"><span class="spot${ok ? ' sunny' : ''}" style="--c:${SPOT[sp.k].col}">${SPOT[sp.k].ch}</span>` +
+      `<span><span class="nm">${esc(sp.name || SPOT[sp.k].label + ' (ohne Namen)')}</span><small>${esc(SPOT[sp.k].label)} · ${esc(sp.dir)}` +
+      `${m == null ? '' : ok ? ` · <span class="sun">Sonne ca. ${Math.round(m)} min</span>` : ` · bewölkt`}</small></span>` +
+      `<span class="km">${Math.round(sp.km)} km</span></li>`;
+  }).join('') : '<li class="empty">Keine Spots für diese Filter.</li>';
+}
+const slChange = () => {
+  SL.q = $('slq').value; SL.k = $('slk').value; SL.s = $('sls').value; SL.sun = $('slsun').checked; SL.named = $('slnamed').checked;
+  LS.set('ss_slist', SL); renderSpotList();
+};
+['slk', 'sls', 'slsun', 'slnamed'].forEach(id => $(id).addEventListener('change', slChange));
+$('slq').addEventListener('input', slChange);
+$('slbox').addEventListener('toggle', renderSpotList);
+$('slist').addEventListener('click', e => {
+  const li = e.target.closest('li[data-lat]'); if (!li) return;
+  map.setView([+li.dataset.lat, +li.dataset.lon], 13);
+  map.getContainer().scrollIntoView({ behavior: 'smooth' });
+});
 
 // ---------- Ortsnamen (Nominatim, gedrosselt auf 1 Anfrage/s) ----------
 const nameCache = LS.get('ss_names') || {};
