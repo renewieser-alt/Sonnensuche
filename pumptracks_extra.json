@@ -1,0 +1,299 @@
+{
+ "quelle": "mbrand.info/map (Skateparks und Pumptracks in der Schweiz), Abgleich 2026-12-10; nur Tracks ohne OSM-Pumptrack im Umkreis von 300 m",
+ "spots": [
+  {
+   "name": "Kids Pumptrack Vaduz",
+   "lat": 47.13537,
+   "lon": 9.51739,
+   "kt": "FL"
+  },
+  {
+   "name": "Pumptrack Amriswil",
+   "lat": 47.54699,
+   "lon": 9.28862,
+   "kt": "TG"
+  },
+  {
+   "name": "Pumptrack Arlesheim",
+   "lat": 47.49099,
+   "lon": 7.62198,
+   "kt": "BL"
+  },
+  {
+   "name": "Pumptrack Belp",
+   "lat": 46.90872,
+   "lon": 7.50667,
+   "kt": "BE"
+  },
+  {
+   "name": "Pumptrack Broc",
+   "lat": 46.60014,
+   "lon": 7.09653,
+   "kt": "FR"
+  },
+  {
+   "name": "Pumptrack Court",
+   "lat": 47.23893,
+   "lon": 7.33309,
+   "kt": "BE"
+  },
+  {
+   "name": "Pumptrack Embrach",
+   "lat": 47.50537,
+   "lon": 8.59804,
+   "kt": "ZH"
+  },
+  {
+   "name": "Pumptrack Evilard",
+   "lat": 47.15171,
+   "lon": 7.23718,
+   "kt": "BE"
+  },
+  {
+   "name": "Pumptrack Frutigen",
+   "lat": 46.59257,
+   "lon": 7.65372,
+   "kt": "BE"
+  },
+  {
+   "name": "Pumptrack Galgenen",
+   "lat": 47.18131,
+   "lon": 8.87103,
+   "kt": "SZ"
+  },
+  {
+   "name": "Pumptrack Grenchen",
+   "lat": 47.18206,
+   "lon": 7.4071,
+   "kt": "SO"
+  },
+  {
+   "name": "Pumptrack Heitenried",
+   "lat": 46.82907,
+   "lon": 7.30728,
+   "kt": "FR"
+  },
+  {
+   "name": "Pumptrack Horw",
+   "lat": 47.01529,
+   "lon": 8.30175,
+   "kt": "LU"
+  },
+  {
+   "name": "Pumptrack Höchi",
+   "lat": 46.90601,
+   "lon": 7.62993,
+   "kt": "BE"
+  },
+  {
+   "name": "Pumptrack Ingenbohl",
+   "lat": 47.00004,
+   "lon": 8.59962,
+   "kt": "SZ"
+  },
+  {
+   "name": "Pumptrack Ittigen",
+   "lat": 46.97672,
+   "lon": 7.48135,
+   "kt": "BE"
+  },
+  {
+   "name": "Pumptrack Jona",
+   "lat": 47.22979,
+   "lon": 8.83387,
+   "kt": "SG"
+  },
+  {
+   "name": "Pumptrack Klingnau",
+   "lat": 47.57925,
+   "lon": 8.25071,
+   "kt": "AG"
+  },
+  {
+   "name": "Pumptrack Landquart",
+   "lat": 46.95188,
+   "lon": 9.57302,
+   "kt": "GR"
+  },
+  {
+   "name": "Pumptrack Langenthal",
+   "lat": 47.22067,
+   "lon": 7.77198,
+   "kt": "BE"
+  },
+  {
+   "name": "Pumptrack Malans",
+   "lat": 46.97869,
+   "lon": 9.574,
+   "kt": "GR"
+  },
+  {
+   "name": "Pumptrack Martigny-Combe",
+   "lat": 46.08504,
+   "lon": 7.05569,
+   "kt": "VS"
+  },
+  {
+   "name": "Pumptrack Meggen",
+   "lat": 47.04506,
+   "lon": 8.36495,
+   "kt": "LU"
+  },
+  {
+   "name": "Pumptrack Mendrisio",
+   "lat": 45.8634,
+   "lon": 8.97916,
+   "kt": "TI"
+  },
+  {
+   "name": "Pumptrack Menziken",
+   "lat": 47.23339,
+   "lon": 8.19008,
+   "kt": "AG"
+  },
+  {
+   "name": "Pumptrack Menznau",
+   "lat": 47.08854,
+   "lon": 8.03657,
+   "kt": "LU"
+  },
+  {
+   "name": "Pumptrack Nussbaumen",
+   "lat": 47.49184,
+   "lon": 8.28411,
+   "kt": "AG"
+  },
+  {
+   "name": "Pumptrack Oberglatt",
+   "lat": 47.47058,
+   "lon": 8.51716,
+   "kt": "ZH"
+  },
+  {
+   "name": "Pumptrack Plateau de Diesse",
+   "lat": 47.10053,
+   "lon": 7.12614,
+   "kt": "BE"
+  },
+  {
+   "name": "Pumptrack Rodersdorf",
+   "lat": 47.48216,
+   "lon": 7.45236,
+   "kt": "SO"
+  },
+  {
+   "name": "Pumptrack Rothrist",
+   "lat": 47.30676,
+   "lon": 7.89176,
+   "kt": "AG"
+  },
+  {
+   "name": "Pumptrack Rümlang",
+   "lat": 47.44893,
+   "lon": 8.5242,
+   "kt": "ZH"
+  },
+  {
+   "name": "Pumptrack Sargans",
+   "lat": 47.04684,
+   "lon": 9.43327,
+   "kt": "SG"
+  },
+  {
+   "name": "Pumptrack Schenkon",
+   "lat": 47.17691,
+   "lon": 8.13425,
+   "kt": "LU"
+  },
+  {
+   "name": "Pumptrack Schönenberg",
+   "lat": 47.52114,
+   "lon": 9.2049,
+   "kt": "TG"
+  },
+  {
+   "name": "Pumptrack Sisseln",
+   "lat": 47.55059,
+   "lon": 7.98776,
+   "kt": "AG"
+  },
+  {
+   "name": "Pumptrack St Gallen",
+   "lat": 47.42069,
+   "lon": 9.36833,
+   "kt": "SG"
+  },
+  {
+   "name": "Pumptrack Uerkheim",
+   "lat": 47.30528,
+   "lon": 8.02423,
+   "kt": "AG"
+  },
+  {
+   "name": "Pumptrack Unterlöchli Luzern",
+   "lat": 47.06629,
+   "lon": 8.32135,
+   "kt": "LU"
+  },
+  {
+   "name": "Pumptrack Walkringen",
+   "lat": 46.94936,
+   "lon": 7.61967,
+   "kt": "BE"
+  },
+  {
+   "name": "Pumptrack Zell",
+   "lat": 47.13796,
+   "lon": 7.92573,
+   "kt": "LU"
+  },
+  {
+   "name": "Skatepark & Pumptrack Bulle",
+   "lat": 46.61522,
+   "lon": 7.06763,
+   "kt": "FR"
+  },
+  {
+   "name": "Skatepark & Pumptrack Grenchen",
+   "lat": 47.18363,
+   "lon": 7.40828,
+   "kt": "SO"
+  },
+  {
+   "name": "Skatepark & Pumptrack Hombrechtikon",
+   "lat": 47.24874,
+   "lon": 8.76769,
+   "kt": "ZH"
+  },
+  {
+   "name": "Skatepark & Pumptrack Lenzburg",
+   "lat": 47.39524,
+   "lon": 8.17812,
+   "kt": "AG"
+  },
+  {
+   "name": "Skatepark & Pumptrack Schönenbuch",
+   "lat": 47.54259,
+   "lon": 7.50665,
+   "kt": "BL"
+  },
+  {
+   "name": "Skatepark & Pumptrack Tavannes",
+   "lat": 47.2243,
+   "lon": 7.19872,
+   "kt": "BE"
+  },
+  {
+   "name": "Skatepark & Pumptrack Zug",
+   "lat": 47.17288,
+   "lon": 8.50619,
+   "kt": "ZG"
+  },
+  {
+   "name": "Skatepark und Pumptrack Savièse",
+   "lat": 46.25137,
+   "lon": 7.35818,
+   "kt": "VS"
+  }
+ ]
+}

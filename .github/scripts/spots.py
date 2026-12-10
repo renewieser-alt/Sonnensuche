@@ -79,6 +79,26 @@ for el in elements.values():
     t = {k: tags[k] for k in KEEP if k in tags}
     if "contact:website" in tags: t["cw"] = tags["contact:website"]
     spots.append({"lat": round(la, 5), "lon": round(lo, 5), "t": t})
+# Ergänzung: Pumptracks, die in OSM fehlen (Abgleich mit mbrand.info/map, siehe pumptracks_extra.json).
+# Nur übernehmen, wenn OSM im Umkreis von 300 m noch keinen Pumptrack kennt.
+import math, os, re
+def _km(a, b, c, d):
+    p = math.radians
+    x = math.sin(p(c - a) / 2) ** 2 + math.cos(p(a)) * math.cos(p(c)) * math.sin(p(d - b) / 2) ** 2
+    return 12742 * math.asin(math.sqrt(x))
+def _pump(t):
+    return (t.get("cycling") == "pump_track" or "pump" in (t.get("sport") or "").lower()
+            or re.search("pump ?track", (t.get("name") or "").lower()))
+if os.path.exists("pumptracks_extra.json"):
+    extra = json.load(open("pumptracks_extra.json", encoding="utf-8"))["spots"]
+    osm_pump = [s for s in spots if _pump(s["t"])]
+    added = 0
+    for e in extra:
+        if any(_km(e["lat"], e["lon"], s["lat"], s["lon"]) < 0.3 for s in osm_pump): continue
+        spots.append({"lat": e["lat"], "lon": e["lon"],
+                      "t": {"name": e["name"], "cycling": "pump_track", "src": "mbrand"}})
+        added += 1
+    print(f"Ergänzte Pumptracks: {added}")
 spots.sort(key=lambda x: (x["lat"], x["lon"]))
 with open("spots.json", "w", encoding="utf-8") as f:
     json.dump({"updated": datetime.now(timezone.utc).isoformat(timespec="seconds"),

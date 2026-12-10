@@ -6,7 +6,7 @@ on:
     - cron: '17 3 * * 1'
   workflow_dispatch:
   push:
-    paths: ['.github/workflows/spots.yml', '.github/scripts/spots.py']
+    paths: ['.github/workflows/spots.yml', '.github/scripts/spots.py', 'pumptracks_extra.json']
 permissions:
   contents: write
 jobs:
