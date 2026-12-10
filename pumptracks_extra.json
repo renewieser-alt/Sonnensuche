@@ -1,5 +1,5 @@
 {
- "quelle": "mbrand.info/map (exakte Koordinaten) und pumptrack.com/Velosolutions (Lage ca. = Ortsmitte via geo.admin.ch), Abgleich 2026-12-10; nur Tracks ohne OSM-Pumptrack in der Nähe",
+ "quelle": "mbrand.info/map (exakte Koordinaten) und pumptrack.com/Velosolutions (Lage ca. = Ortsmitte via geo.admin.ch), Abgleich 2026-12-10; nur Tracks ohne OSM-Pumptrack in der Nähe; Bikeparks mit Bahn: offizielle Websites (Liste switzerlanding.com), Lage ca. = Ort via geo.admin.ch",
  "spots": [
   {
    "name": "Bike Zone Schali, Täsch (Lage ca.)",
@@ -455,6 +455,87 @@
    "lat": 46.25137,
    "lon": 7.35818,
    "kt": "VS"
+  },
+  {
+   "name": "Verbier Bike Park (Lage ca.)",
+   "lat": 46.09986,
+   "lon": 7.2263,
+   "src": "offiziell",
+   "ca": true,
+   "kind": "park",
+   "web": "https://verbierbikepark.ch/"
+  },
+  {
+   "name": "Bike Kingdom Park Lenzerheide (Lage ca.)",
+   "lat": 46.72787,
+   "lon": 9.5541,
+   "src": "offiziell",
+   "ca": true,
+   "kind": "park",
+   "web": "https://www.bikekingdom.ch/"
+  },
+  {
+   "name": "Crans-Montana Bikepark (Lage ca.)",
+   "lat": 46.30971,
+   "lon": 7.48165,
+   "src": "offiziell",
+   "ca": true,
+   "kind": "park",
+   "web": "https://www.crans-montana.ch/en/downhill/"
+  },
+  {
+   "name": "Bikepark Bellwald (Lage ca.)",
+   "lat": 46.42781,
+   "lon": 8.16096,
+   "src": "offiziell",
+   "ca": true,
+   "kind": "park",
+   "web": "https://www.bikeparkbellwald.com/"
+  },
+  {
+   "name": "Wiriehorn Bikepark (Lage ca.)",
+   "lat": 46.65829,
+   "lon": 7.57768,
+   "src": "offiziell",
+   "ca": true,
+   "kind": "park",
+   "web": "https://www.wiriehorn.ch/bikepark"
+  },
+  {
+   "name": "Flims Laax Bikepark (Lage ca.)",
+   "lat": 46.81264,
+   "lon": 9.26067,
+   "src": "offiziell",
+   "ca": true,
+   "kind": "park",
+   "web": "https://www.flimslaax.com/"
+  },
+  {
+   "name": "Bikepark St-Luc (Lage ca.)",
+   "lat": 46.22045,
+   "lon": 7.59595,
+   "src": "offiziell",
+   "ca": true,
+   "kind": "park",
+   "web": "https://www.valdanniviers.ch/de/bike-park-st-luc-3780.html"
+  },
+  {
+   "name": "Alpenbikepark Chur (Lage ca.)",
+   "lat": 46.85579,
+   "lon": 9.52479,
+   "src": "offiziell",
+   "ca": true,
+   "kind": "park",
+   "web": "https://www.alpenbikepark.ch/"
+  },
+  {
+   "name": "Zermatt Bike (Lage ca.)",
+   "lat": 46.01754,
+   "lon": 7.74657,
+   "src": "offiziell",
+   "ca": true,
+   "kind": "park",
+   "web": "https://www.zermatt.ch/en/bike"
   }
  ]
 }

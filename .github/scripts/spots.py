@@ -92,12 +92,17 @@ def _pump(t):
 if os.path.exists("pumptracks_extra.json"):
     extra = json.load(open("pumptracks_extra.json", encoding="utf-8"))["spots"]
     osm_pump = [s for s in spots if _pump(s["t"])]
+    osm_park = [s for s in spots if s["t"].get("leisure") == "bike_park" and not _pump(s["t"])]
     added = 0
     for e in extra:
+        park = e.get("kind") == "park"
         r = 3.0 if e.get("ca") else 0.3   # «Lage ca.» = Ortsmitte, daher grösserer Radius
-        if any(_km(e["lat"], e["lon"], s["lat"], s["lon"]) < r for s in osm_pump): continue
-        spots.append({"lat": e["lat"], "lon": e["lon"],
-                      "t": {"name": e["name"], "cycling": "pump_track", "src": e.get("src", "mbrand")}})
+        if any(_km(e["lat"], e["lon"], s["lat"], s["lon"]) < r for s in (osm_park if park else osm_pump)): continue
+        t = {"name": e["name"], "src": e.get("src", "mbrand")}
+        if park: t["leisure"] = "bike_park"
+        else: t["cycling"] = "pump_track"
+        if e.get("web"): t["website"] = e["web"]
+        spots.append({"lat": e["lat"], "lon": e["lon"], "t": t})
         added += 1
     print(f"Ergänzte Pumptracks: {added}")
 spots.sort(key=lambda x: (x["lat"], x["lon"]))
